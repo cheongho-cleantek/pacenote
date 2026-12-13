@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>개인정보처리방침 — 페이스노트</title>
+<meta name="description" content="페이스노트 개인정보처리방침 — 모든 운동·식단·목표 기록은 사용자 기기 내부에만 저장되며 외부 서버로 전송·수집하지 않습니다.">
+<meta name="theme-color" content="#f1eee6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#07090b" media="(prefers-color-scheme: dark)">
+<style>
+  :root{
+    color-scheme: light dark;
+    --paper:#f1eee6; --panel:#ffffff; --panel2:#f7f5ee;
+    --ink:#0f1417; --ink2:#5d6970; --rule:#e2dccd; --red:#cf1229;
+    --mono:'JetBrains Mono','SFMono-Regular',Menlo,Consolas,monospace;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --paper:#07090b; --panel:#0f1418; --panel2:#151b21;
+      --ink:#eef3f6; --ink2:#8b98a4; --rule:#232d35; --red:#ff3b52;
+    }
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:0;
+    background:var(--paper); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;
+    font-size:14.5px; line-height:1.72;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:28px 18px 64px}
+  header{border-bottom:1px solid var(--rule);padding-bottom:16px;margin-bottom:22px}
+  .brand{
+    display:inline-flex;align-items:center;gap:8px;
+    font-family:var(--mono);font-size:10px;letter-spacing:.18em;
+    text-transform:uppercase;color:var(--ink2);
+  }
+  .brand i{width:7px;height:7px;border-radius:50%;background:var(--red);display:inline-block}
+  h1{font-size:24px;line-height:1.3;margin:10px 0 4px;letter-spacing:-.02em}
+  .meta{font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:var(--ink2)}
+  h2{font-size:15px;margin:30px 0 8px;letter-spacing:-.01em}
+  h2 span{font-family:var(--mono);font-size:10px;color:var(--ink2);letter-spacing:.12em;margin-right:8px}
+  p{margin:0 0 10px}
+  ul,ol{margin:0 0 12px;padding-left:20px}
+  li{margin:3px 0}
+  .callout{
+    background:var(--panel);border:1px solid var(--rule);border-left:3px solid var(--red);
+    border-radius:10px;padding:14px 16px;margin:18px 0;
+  }
+  .callout p{margin:0;font-weight:600}
+  .callout p + p{margin-top:6px;font-weight:400;color:var(--ink2);font-size:13px}
+  table{width:100%;border-collapse:collapse;margin:8px 0 14px;font-size:13.5px}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+  th{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink2);font-weight:500}
+  td:first-child{width:34%;font-weight:600}
+  a{color:var(--ink);text-underline-offset:3px}
+  code{font-family:var(--mono);font-size:.92em;background:var(--panel2);padding:1px 4px;border-radius:3px}
+  .en{border-top:1px solid var(--rule);margin-top:34px;padding-top:18px;font-size:13px;color:var(--ink2)}
+  .en h2{color:var(--ink)}
+  footer{margin-top:34px;padding-top:16px;border-top:1px solid var(--rule);font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;color:var(--ink2)}
+  footer a{color:inherit}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="brand"><i></i>PACENOTE · PRIVACY</span>
+    <h1>개인정보처리방침</h1>
+    <p class="meta">페이스노트 (PaceNote) · 시행일 2026-12-14 · 버전 1.0</p>
+  </header>
+
+  <div class="callout">
+    <p>모든 운동·식단·목표 기록은 사용자 기기 내부(localStorage)에만 저장되며 외부 서버로 전송·수집하지 않습니다.</p>
+    <p>페이스노트는 회원가입·로그인이 없고, 개발자를 포함한 누구도 사용자의 기록을 볼 수 없습니다.</p>
+  </div>
+
+  <h2><span>01</span>앱이 저장하는 정보</h2>
+  <p>페이스노트는 사용자가 직접 입력한 다음 정보를 <b>기기 안의 앱 저장 공간</b>에만 보관합니다.</p>
+  <table>
+    <tr><th>항목</th><th>내용</th></tr>
+    <tr><td>목표 설정</td><td>목표 대회명, 대회 날짜, 목표 완주 기록, BIB 이름, 최대심박수, 안정 시 심박수, 기초대사량, 월 목표 주행거리</td></tr>
+    <tr><td>운동 기록</td><td>날짜별 러닝 거리, 웨이트 세트 수, 크로스 트레이닝 시간</td></tr>
+    <tr><td>식단·칼로리 기록</td><td>날짜별 식단 메모, 섭취 칼로리, 운동 소모 칼로리</td></tr>
+    <tr><td>앱 상태</td><td>마지막으로 열어 본 탭 등 화면 상태</td></tr>
+  </table>
+  <p>이 정보는 앱을 삭제하거나 앱 안의 <b>“이 날 기록 삭제”</b> 기능, 또는 기기의 앱 데이터 삭제로 언제든 지울 수 있습니다.</p>
+
+  <h2><span>02</span>수집·전송하지 않는 것</h2>
+  <ul>
+    <li>개발자 서버는 존재하지 않습니다. 앱은 어떤 기록도 외부로 보내지 않습니다.</li>
+    <li>이름·전화번호·이메일·위치·연락처·사진·건강 데이터에 접근하지 않습니다.</li>
+    <li>광고·분석(애널리틱스)·추적 도구를 넣지 않았습니다. 제3자에게 판매·공유하지 않습니다.</li>
+    <li>계정이 없으므로 개발자가 사용자를 식별할 수 있는 정보 자체를 갖지 않습니다.</li>
+  </ul>
+
+  <h2><span>03</span>기기 권한</h2>
+  <p>페이스노트는 별도의 위험 권한을 요청하지 않습니다. 기록은 앱 내부 저장 공간을 쓰므로 저장소·사진·위치 권한이 필요 없습니다.
+     백업 파일을 내보낼 때는 사용자가 직접 고른 위치에 사용자가 만든 파일이 저장됩니다.</p>
+
+  <h2><span>04</span>백업 파일</h2>
+  <p>설정 화면의 <b>JSON 내보내기</b>는 사용자의 요청이 있을 때만 동작하며, 만들어진 파일은 사용자가 보관·이동·삭제를 직접 결정합니다.
+     개발자는 그 파일에 접근할 수 없습니다. 백업 파일에는 위 01항의 기록이 평문으로 들어 있으므로, 공유하지 않도록 주의해 주세요.</p>
+
+  <h2><span>05</span>아동의 개인정보</h2>
+  <p>페이스노트는 만 13세 미만 아동을 대상으로 하지 않으며, 아동으로부터 개인정보를 수집하지 않습니다.</p>
+
+  <h2><span>06</span>방침의 변경</h2>
+  <p>앱 기능이 바뀌어 이 방침의 내용이 달라질 경우, 이 페이지에 개정 내용과 시행일을 게시합니다.
+     기록을 외부로 보내는 기능이 추가되는 경우에는 앱 안에서 별도로 동의를 받습니다.</p>
+
+  <h2><span>07</span>문의처</h2>
+  <p>개인정보 처리와 관련한 문의는 아래로 연락해 주세요.</p>
+  <ul>
+    <li>개발자: 페이스노트 개발팀</li>
+    <li>이메일: <a href="mailto:pharaoh1@hanmail.net">pharaoh1@hanmail.net</a></li>
+  </ul>
+
+  <div class="en">
+    <h2><span>EN</span>English summary</h2>
+    <p><b>PaceNote does not collect or transmit any data.</b> Every workout, diet, goal and heart-rate entry you type is stored only in your device's local storage (WebView/localStorage). The app has no account, no server, no ads, no analytics and no third-party sharing. It requests no sensitive device permissions. JSON backup files are created only when you ask for them, and they stay wherever you save them. Removing a day's record in the app, or uninstalling the app, deletes the data permanently.</p>
+    <p>Contact: <a href="mailto:pharaoh1@hanmail.net">pharaoh1@hanmail.net</a></p>
+  </div>
+
+  <footer>
+    <a href="./index.html">← 페이스노트로 돌아가기</a> · © 2026 PaceNote
+  </footer>
+</div>
+</body>
+</html>

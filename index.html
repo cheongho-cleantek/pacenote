@@ -1,0 +1,2978 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>페이스노트 — 마라톤 훈련 대시보드</title>
+<meta name="description" content="마라톤 훈련 기록과 페이스 계산을 한 화면에 — 목표 대회 D-day, 페이스 밴드, 여유심박 존, 월별 마일리지, 일별 운동·식단·칼로리 수지. 모든 기록은 기기에만 저장됩니다.">
+<meta name="theme-color" content="#f1eee6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#07090b" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="페이스노트">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+  :root{
+    color-scheme: light dark;
+    --paper:#f1eee6;
+    --panel:#ffffff;
+    --panel2:#f7f5ee;
+    --ink:#0f1417;
+    --ink2:#5d6970;
+    --rule:#e2dccd;
+    --rule2:#eee9dc;
+    --red:#cf1229;
+    --volt:#5c7a00;
+    --volt-soft:rgba(92,122,0,.12);
+    --accent-bg:rgba(207,18,41,.06);
+    --amber:#9a5a00;
+    --amber-bg:rgba(154,90,0,.08);
+    --run:#cf1229;
+    --golf:#7d8f3a;
+    --wt:#5d7f9c;
+    --dday:var(--ink);
+    --shadow:0 1px 0 rgba(16,20,23,.04), 0 18px 40px -28px rgba(16,20,23,.55);
+    --grid:rgba(15,20,23,.035);
+    --f-sans:'Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;
+    --f-cond:'Barlow Condensed','Pretendard',-apple-system,'Apple SD Gothic Neo',system-ui,sans-serif;
+    --f-mono:'JetBrains Mono','SFMono-Regular',Menlo,Consolas,monospace;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --paper:#07090b;
+      --panel:#0f1418;
+      --panel2:#151b21;
+      --ink:#eef3f6;
+      --ink2:#8b98a4;
+      --rule:#232d35;
+      --rule2:#1a232a;
+      --red:#ff3b52;
+      --volt:#ccf000;
+      --volt-soft:rgba(204,240,0,.13);
+      --accent-bg:rgba(255,59,82,.09);
+      --amber:#ffb020;
+      --amber-bg:rgba(255,176,32,.09);
+      --run:#ccf000;
+      --golf:#a8bd5c;
+      --wt:#7fa8c8;
+      --dday:var(--volt);
+      --shadow:0 1px 0 rgba(255,255,255,.03), 0 26px 60px -34px rgba(0,0,0,.95);
+      --grid:rgba(255,255,255,.032);
+    }
+  }
+
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--f-sans);
+    font-size:14px;
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+    padding-bottom:calc(28px + env(safe-area-inset-bottom));
+  }
+  body::before{
+    content:"";
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    z-index:0;
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size:28px 28px;
+    mask-image:linear-gradient(180deg, rgba(0,0,0,.55), transparent 62%);
+    -webkit-mask-image:linear-gradient(180deg, rgba(0,0,0,.55), transparent 62%);
+  }
+  .wrap{
+    position:relative;
+    z-index:1;
+    max-width:1180px;
+    margin:0 auto;
+    padding:calc(10px + env(safe-area-inset-top)) 14px 0;
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    gap:12px;
+    align-items:start;
+  }
+  @media (min-width:820px){
+    .wrap{
+      padding:20px 24px 0;
+      gap:16px;
+      grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);
+    }
+    .span2{grid-column:1 / -1}
+    .bib{grid-column:1;grid-row:2}
+    .raceside{grid-column:2;grid-row:2}
+    .band{grid-column:1 / -1}
+    .cum{grid-column:1}
+    .log{grid-column:2}
+    .hr{grid-column:1 / -1}
+    .tabs-panel{grid-column:1 / -1}
+  }
+  @media (min-width:1180px){
+    .wrap{padding:26px 28px 0}
+  }
+
+  .lbl{
+    font-family:var(--f-mono);
+    font-size:9.5px;
+    font-weight:500;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    color:var(--ink2);
+  }
+
+  /* ---------- top line ---------- */
+  .topline{
+    grid-column:1 / -1;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    padding:2px 2px 0;
+  }
+  .brand{
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    font-family:var(--f-mono);
+    font-size:9.5px;
+    letter-spacing:.18em;
+    text-transform:uppercase;
+    color:var(--ink2);
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    min-width:0;
+  }
+  .brand i{
+    width:7px;height:7px;border-radius:50%;
+    background:var(--red);
+    box-shadow:0 0 0 3px var(--accent-bg);
+    flex:none;
+  }
+  .topline-right{display:flex;align-items:center;gap:8px;flex:none}
+  .clock{
+    font-family:var(--f-mono);
+    font-size:9.5px;
+    letter-spacing:.08em;
+    color:var(--ink2);
+    white-space:nowrap;
+  }
+  .gear{
+    width:32px;height:32px;
+    display:inline-flex;align-items:center;justify-content:center;
+    padding:0;
+    border:1px solid var(--rule);
+    border-radius:9px;
+    background:var(--panel);
+    color:var(--ink2);
+    cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .gear svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .gear:active{background:var(--volt-soft);color:var(--ink)}
+
+  /* ---------- race bib ---------- */
+  .bib{
+    position:relative;
+    background:linear-gradient(178deg, var(--panel) 0%, var(--panel) 62%, var(--panel2) 100%);
+    border:1px solid var(--rule);
+    border-radius:16px;
+    box-shadow:var(--shadow);
+    padding:16px 16px 0;
+    overflow:hidden;
+    isolation:isolate;
+  }
+  .bib::before{
+    content:"";
+    position:absolute;
+    top:0;left:0;right:0;
+    height:5px;
+    background:linear-gradient(90deg, var(--red) 0%, var(--red) 62%, var(--ink) 62%, var(--ink) 100%);
+    opacity:.92;
+  }
+  .bib::after{
+    content:"";
+    position:absolute;
+    right:-58px;top:-58px;
+    width:190px;height:190px;
+    border-radius:50%;
+    background:radial-gradient(circle at 30% 30%, var(--accent-bg), transparent 70%);
+    z-index:-1;
+  }
+  .bib-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    padding-top:4px;
+    font-family:var(--f-mono);
+    font-size:9px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--ink2);
+  }
+  .bib-no{
+    padding:3px 7px;
+    border:1px solid var(--rule);
+    border-radius:4px;
+    color:var(--ink);
+    letter-spacing:.1em;
+    background:var(--panel2);
+    white-space:nowrap;
+  }
+  .bib-race{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .bib-km{white-space:nowrap;flex:none}
+  .bib-mid{
+    padding:10px 0 12px;
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    gap:2px;
+  }
+  .bib-name{
+    margin:0;
+    font-family:var(--f-sans);
+    font-size:15px;
+    font-weight:700;
+    letter-spacing:.34em;
+    color:var(--ink);
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .dday{
+    margin:2px 0 0;
+    display:flex;
+    align-items:baseline;
+    gap:2px;
+    color:var(--dday);
+    font-family:var(--f-cond);
+    font-weight:700;
+    font-size:clamp(78px, 25vw, 118px);
+    line-height:.78;
+    letter-spacing:-.015em;
+    font-variant-numeric:tabular-nums;
+  }
+  .dday .pre{
+    font-size:.42em;
+    letter-spacing:.02em;
+    transform:translateY(-.12em);
+    color:var(--ink2);
+    padding-right:2px;
+  }
+  .bib-when{
+    margin:8px 0 0;
+    font-family:var(--f-mono);
+    font-size:10.5px;
+    letter-spacing:.09em;
+    color:var(--ink2);
+  }
+  .bib-stub{
+    position:relative;
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px 18px;
+    align-items:flex-end;
+    margin:0 -16px;
+    padding:12px 16px 14px;
+    border-top:2px dashed var(--rule);
+    background:
+      repeating-linear-gradient(135deg, transparent 0 9px, var(--volt-soft) 9px 10px);
+  }
+  .stub-cell{display:flex;flex-direction:column;gap:1px;min-width:0}
+  .stub-cell span{
+    font-family:var(--f-mono);
+    font-size:8.5px;
+    letter-spacing:.16em;
+    color:var(--ink2);
+  }
+  .stub-cell b{
+    font-family:var(--f-cond);
+    font-weight:600;
+    font-size:22px;
+    line-height:1;
+    letter-spacing:.01em;
+    font-variant-numeric:tabular-nums;
+  }
+  .stub-cell b em{font-style:normal;font-size:11px;color:var(--ink2);margin-left:1px}
+  .stub-cell.hi b{color:var(--red)}
+  .timing{
+    margin-left:auto;
+    font-family:var(--f-mono);
+    font-size:8px;
+    letter-spacing:.14em;
+    color:var(--ink2);
+    border:1px dashed var(--rule);
+    border-radius:3px;
+    padding:3px 5px;
+    white-space:nowrap;
+    align-self:center;
+  }
+
+  /* ---------- race chips ---------- */
+  .raceside{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0}
+  .chiprow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0}
+  .racechip{
+    display:flex;
+    flex-direction:column;
+    gap:1px;
+    padding:10px 12px 11px;
+    border:1px solid var(--rule);
+    border-radius:12px;
+    background:var(--panel);
+    min-width:0;
+  }
+  .racechip .rc-lbl{
+    font-family:var(--f-mono);
+    font-size:8.5px;
+    letter-spacing:.16em;
+    color:var(--ink2);
+  }
+  .racechip b{
+    font-family:var(--f-cond);
+    font-weight:600;
+    font-size:27px;
+    line-height:1.05;
+    font-variant-numeric:tabular-nums;
+  }
+  .racechip .rc-sub{
+    font-family:var(--f-mono);
+    font-size:9.5px;
+    letter-spacing:.03em;
+    color:var(--ink2);
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+
+  /* ---------- alert ---------- */
+  .alert{
+    display:flex;
+    gap:10px;
+    align-items:flex-start;
+    padding:11px 13px;
+    border:1px solid var(--amber);
+    border-radius:12px;
+    background:var(--amber-bg);
+  }
+  .alert-dot{
+    flex:none;
+    width:9px;height:9px;
+    margin-top:4px;
+    border-radius:50%;
+    background:var(--amber);
+    box-shadow:0 0 0 0 rgba(255,150,0,.6);
+    animation:pulse 2.4s ease-out infinite;
+  }
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 var(--amber-bg)}
+    70%{box-shadow:0 0 0 8px transparent}
+    100%{box-shadow:0 0 0 0 transparent}
+  }
+  .alert p{margin:0}
+  .alert-t{
+    font-size:12.5px;
+    font-weight:600;
+    letter-spacing:-.01em;
+    color:var(--ink);
+  }
+  .alert-s{
+    margin-top:2px;
+    font-size:11.5px;
+    line-height:1.5;
+    color:var(--ink2);
+  }
+
+  /* ---------- pace band ---------- */
+  .band{
+    border:1px solid var(--rule);
+    border-radius:14px;
+    background:var(--panel);
+    box-shadow:var(--shadow);
+    overflow:hidden;
+    min-width:0;
+  }
+  .band-head{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    gap:10px;
+    padding:10px 13px 7px;
+    border-bottom:1px solid var(--rule2);
+  }
+  .band-mp{
+    font-family:var(--f-cond);
+    font-weight:700;
+    font-size:24px;
+    line-height:1;
+    color:var(--red);
+    font-variant-numeric:tabular-nums;
+  }
+  .band-mp span{font-size:11px;font-weight:500;color:var(--ink2);margin-left:1px}
+  .band-track{
+    display:flex;
+    gap:0;
+    overflow-x:auto;
+    scrollbar-width:none;
+    -webkit-overflow-scrolling:touch;
+    padding:9px 4px 11px;
+  }
+  .band-track::-webkit-scrollbar{display:none}
+  .split{
+    flex:none;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:1px;
+    padding:0 11px;
+    border-left:0;
+    position:relative;
+    min-width:0;
+  }
+  .split + .split::before{
+    content:"";
+    position:absolute;
+    left:0;top:6px;
+    width:1px;height:16px;
+    background:var(--rule);
+  }
+  .split b{
+    font-family:var(--f-mono);
+    font-weight:500;
+    font-size:13px;
+    letter-spacing:-.02em;
+    color:var(--ink);
+    font-variant-numeric:tabular-nums;
+  }
+  .split span{
+    font-family:var(--f-mono);
+    font-size:8.5px;
+    letter-spacing:.12em;
+    color:var(--ink2);
+  }
+  .split.fin b{color:var(--red);font-weight:600}
+  .split.fin span{color:var(--red);opacity:.75}
+
+  /* ---------- panels ---------- */
+  .panel{
+    border:1px solid var(--rule);
+    border-radius:14px;
+    background:var(--panel);
+    box-shadow:var(--shadow);
+    padding:13px 13px 14px;
+    min-width:0;
+  }
+  .p-head{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    gap:10px;
+    margin-bottom:10px;
+  }
+  .p-meta{
+    font-family:var(--f-mono);
+    font-size:9px;
+    letter-spacing:.04em;
+    color:var(--ink2);
+    text-align:right;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .p-meta.ok{color:var(--red)}
+
+  /* ---------- cumulative ---------- */
+  .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  .tile{
+    position:relative;
+    padding:9px 9px 11px;
+    border:1px solid var(--rule2);
+    border-radius:10px;
+    background:var(--panel2);
+    min-width:0;
+    overflow:hidden;
+  }
+  .tile::after{
+    content:"";
+    position:absolute;
+    left:0;bottom:0;
+    height:2px;width:100%;
+    background:var(--tc);
+    opacity:.75;
+  }
+  .t-lbl{
+    display:flex;
+    align-items:center;
+    gap:4px;
+    font-family:var(--f-mono);
+    font-size:8.5px;
+    letter-spacing:.14em;
+    color:var(--ink2);
+  }
+  .t-lbl::before{
+    content:"";
+    width:5px;height:5px;
+    border-radius:1px;
+    background:var(--tc);
+  }
+  .t-num{
+    display:block;
+    margin-top:2px;
+    font-family:var(--f-cond);
+    font-weight:600;
+    font-size:clamp(23px, 7.8vw, 32px);
+    line-height:1;
+    letter-spacing:-.01em;
+    font-variant-numeric:tabular-nums;
+    white-space:nowrap;
+  }
+  .t-num em{
+    font-style:normal;
+    font-size:9px;
+    font-weight:500;
+    letter-spacing:0;
+    color:var(--ink2);
+    margin-left:2px;
+    font-family:var(--f-sans);
+  }
+  .t-sub{
+    display:block;
+    margin-top:4px;
+    font-size:9.5px;
+    line-height:1.35;
+    color:var(--ink2);
+    word-break:keep-all;
+  }
+  .t-delta{
+    display:inline-block;
+    margin-top:5px;
+    padding:2px 5px;
+    border-radius:4px;
+    background:var(--volt-soft);
+    border:1px solid var(--rule);
+    font-family:var(--f-mono);
+    font-size:9px;
+    letter-spacing:.01em;
+    color:var(--ink);
+    white-space:nowrap;
+  }
+  .t-delta[hidden]{display:none}
+  .tile.cross{--tc:var(--golf)}
+  .tile.run{--tc:var(--run)}
+  .tile.wt{--tc:var(--wt)}
+
+  .mileage-box{
+    margin-top:12px;
+    padding:10px 11px;
+    border:1px solid var(--rule);
+    border-radius:10px;
+    background:var(--panel2);
+  }
+  .m-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    gap:8px;
+    margin-bottom:8px;
+  }
+  .m-kpis{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:8px;
+    margin-bottom:9px;
+  }
+  .m-kpi{
+    padding:7px 9px;
+    border:1px solid var(--rule2);
+    border-radius:8px;
+    background:var(--panel);
+  }
+  .m-kpi-l{
+    display:block;
+    font-family:var(--f-mono);
+    font-size:9px;
+    letter-spacing:.08em;
+    color:var(--ink2);
+  }
+  .m-kpi-v{
+    display:block;
+    margin-top:2px;
+    font-family:var(--f-cond);
+    font-size:24px;
+    line-height:1.05;
+    font-weight:700;
+    color:var(--ink);
+  }
+  .m-kpi-v em{
+    font-style:normal;
+    font-family:var(--f-sans);
+    font-size:11px;
+    font-weight:500;
+    color:var(--ink2);
+    margin-left:2px;
+  }
+  .m-kpi.trend .m-kpi-v{color:var(--run)}
+  .m-kpi-s{
+    display:block;
+    margin-top:2px;
+    font-size:10.5px;
+    color:var(--ink2);
+  }
+  .m-months{display:grid;gap:6px}
+  .m-row{
+    display:grid;
+    grid-template-columns:36px 1fr auto;
+    align-items:center;
+    gap:8px;
+    font-size:11.5px;
+  }
+  .m-mon{
+    font-family:var(--f-mono);
+    font-size:10.5px;
+    font-weight:600;
+    color:var(--ink2);
+  }
+  .m-row.now .m-mon{color:var(--ink)}
+  .m-track{
+    height:6px;
+    border-radius:999px;
+    background:var(--rule2);
+    overflow:hidden;
+  }
+  .m-fill{
+    height:100%;
+    border-radius:999px;
+    background:var(--run);
+    transition:width .25s ease;
+  }
+  .m-val{
+    font-family:var(--f-mono);
+    font-size:10.5px;
+    color:var(--ink);
+    white-space:nowrap;
+  }
+  .m-val span{color:var(--ink2)}
+
+  .chart-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    gap:8px;
+    margin:14px 0 2px;
+    padding-top:11px;
+    border-top:1px solid var(--rule2);
+  }
+  .chart{
+    display:flex;
+    align-items:flex-end;
+    gap:3px;
+    height:96px;
+    margin-top:6px;
+  }
+  .cbar{
+    flex:1 1 0;
+    min-width:0;
+    height:100%;
+    display:flex;
+    flex-direction:column;
+    justify-content:flex-end;
+    gap:3px;
+  }
+  .cval{
+    height:10px;
+    font-family:var(--f-mono);
+    font-size:8px;
+    line-height:10px;
+    text-align:center;
+    color:var(--ink2);
+    white-space:nowrap;
+    overflow:hidden;
+  }
+  .ctrack{flex:1 1 auto;display:flex;align-items:flex-end;min-height:0}
+  .cfill{
+    width:100%;
+    border-radius:3px 3px 0 0;
+    background:linear-gradient(180deg, var(--run) 0%, var(--run) 72%, var(--volt-soft) 100%);
+    background-color:var(--run);
+    opacity:.9;
+  }
+  .cbar.today .cfill{background:linear-gradient(180deg, var(--red) 0%, var(--red) 70%, var(--volt-soft) 100%);background-color:var(--red);opacity:1}
+  .cday{
+    font-family:var(--f-mono);
+    font-size:8.5px;
+    line-height:1;
+    text-align:center;
+    color:var(--ink2);
+  }
+  .cbar.today .cday{color:var(--red);font-weight:600}
+
+  /* ---------- log widget ---------- */
+  .date-row{
+    display:flex;
+    align-items:flex-end;
+    gap:8px;
+    margin-bottom:10px;
+  }
+  .date-field{
+    flex:1 1 auto;
+    display:flex;
+    flex-direction:column;
+    gap:3px;
+    min-width:0;
+  }
+  .date-field > span{
+    font-family:var(--f-mono);
+    font-size:8.5px;
+    letter-spacing:.14em;
+    color:var(--ink2);
+  }
+  .date-field input{
+    width:100%;
+    min-width:0;
+    font-family:var(--f-mono);
+    font-size:13px;
+    color:var(--ink);
+    background:var(--panel2);
+    border:1px solid var(--rule);
+    border-radius:8px;
+    padding:8px 9px;
+    -webkit-appearance:none;
+    appearance:none;
+  }
+  .mini-btn{
+    font-family:var(--f-sans);
+    font-size:11.5px;
+    font-weight:600;
+    color:var(--ink);
+    background:var(--panel2);
+    border:1px solid var(--rule);
+    border-radius:8px;
+    padding:9px 12px;
+    cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .mini-btn:active{transform:translateY(1px)}
+
+  .log-row{
+    display:grid;
+    grid-template-columns:46px minmax(0,1fr);
+    grid-template-areas:"name ctl" "quick quick";
+    align-items:center;
+    gap:8px 10px;
+    padding:9px 0;
+    border-top:1px solid var(--rule2);
+  }
+  .log-name{
+    grid-area:name;
+    display:flex;
+    align-items:center;
+    gap:5px;
+    font-size:12.5px;
+    font-weight:600;
+    letter-spacing:-.01em;
+  }
+  .log-name::before{
+    content:"";
+    width:6px;height:6px;
+    border-radius:1px;
+    background:var(--lc);
+    flex:none;
+  }
+  .log-row.cross{--lc:var(--golf)}
+  .log-row.run{--lc:var(--run)}
+  .log-row.wt{--lc:var(--wt)}
+  .log-row.diet{--lc:var(--amber);grid-template-areas:"name ctl" "diet diet"}
+  .diet-box{
+    grid-area:ctl;
+    border:1px solid var(--rule);
+    border-radius:9px;
+    background:var(--panel2);
+    padding:7px 10px;
+  }
+  .diet-box textarea{
+    width:100%;
+    border:0;
+    background:transparent;
+    color:var(--ink);
+    font-family:var(--f-sans);
+    font-size:13px;
+    line-height:1.45;
+    resize:vertical;
+    outline:none;
+    display:block;
+  }
+  .diet-box textarea::placeholder{color:var(--ink2);font-size:12px}
+  .cal-row{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:8px;
+    margin-top:8px;
+  }
+  .cal-card{
+    padding:8px 10px;
+    border:1px solid var(--rule);
+    border-radius:9px;
+    background:var(--panel2);
+    min-width:0;
+  }
+  .cal-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:6px;
+    margin-bottom:4px;
+  }
+  .cal-top span{
+    font-size:11px;
+    font-weight:600;
+    color:var(--ink2);
+  }
+  .cal-auto{
+    border:1px solid var(--rule);
+    background:var(--panel);
+    color:var(--ink2);
+    font-size:10px;
+    padding:2px 6px;
+    border-radius:5px;
+    cursor:pointer;
+  }
+  .cal-auto:active{background:var(--volt-soft);color:var(--ink)}
+  .cal-inp{
+    display:flex;
+    align-items:baseline;
+    gap:4px;
+  }
+  .cal-inp input{
+    width:100%;
+    min-width:0;
+    border:0;
+    background:transparent;
+    color:var(--ink);
+    font-family:var(--f-cond);
+    font-size:22px;
+    font-weight:700;
+    text-align:right;
+    outline:none;
+  }
+  .cal-inp span{
+    font-family:var(--f-mono);
+    font-size:10px;
+    color:var(--ink2);
+  }
+  .cal-bal{
+    margin-top:8px;
+    padding:8px 10px;
+    border-radius:8px;
+    background:var(--panel2);
+    border:1px dashed var(--rule);
+    font-size:12px;
+    color:var(--ink2);
+    line-height:1.45;
+  }
+  .cal-bal b{color:var(--ink)}
+  .log-ctl{
+    grid-area:ctl;
+    display:flex;
+    align-items:center;
+    gap:6px;
+    min-width:0;
+  }
+  .step{
+    flex:none;
+    width:38px;height:38px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:var(--f-sans);
+    font-size:18px;
+    line-height:1;
+    color:var(--ink);
+    background:var(--panel2);
+    border:1px solid var(--rule);
+    border-radius:9px;
+    cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .step:active{background:var(--volt-soft);transform:translateY(1px)}
+  .log-input{
+    flex:1 1 auto;
+    min-width:0;
+    display:flex;
+    align-items:baseline;
+    gap:3px;
+    padding:4px 8px;
+    border:1px solid var(--rule);
+    border-radius:9px;
+    background:var(--panel2);
+  }
+  .log-input input{
+    min-width:0;
+    width:100%;
+    border:0;
+    background:transparent;
+    color:var(--ink);
+    font-family:var(--f-cond);
+    font-weight:600;
+    font-size:22px;
+    line-height:1.1;
+    padding:2px 0;
+    text-align:right;
+    -webkit-appearance:none;
+    appearance:none;
+    font-variant-numeric:tabular-nums;
+  }
+  .log-input input::-webkit-outer-spin-button,
+  .log-input input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .log-input span{
+    flex:none;
+    font-size:10px;
+    color:var(--ink2);
+  }
+  .quick{
+    grid-area:quick;
+    display:flex;
+    gap:6px;
+    padding-left:56px;
+  }
+  .quick button{
+    font-family:var(--f-mono);
+    font-size:10px;
+    letter-spacing:.02em;
+    color:var(--ink2);
+    background:transparent;
+    border:1px solid var(--rule);
+    border-radius:999px;
+    padding:4px 9px;
+    cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .quick button:active{background:var(--accent-bg);color:var(--ink)}
+  .quick button.on{background:var(--accent-bg);border-color:var(--red);color:var(--red)}
+
+  .log-sum{
+    margin:10px 0 0;
+    padding-top:10px;
+    border-top:1px solid var(--rule2);
+    font-family:var(--f-mono);
+    font-size:10.5px;
+    line-height:1.5;
+    letter-spacing:.01em;
+    color:var(--ink2);
+  }
+  .log-sum b{color:var(--ink);font-weight:500}
+  .sum-since{display:block;margin-top:3px;color:var(--ink2);opacity:.9}
+
+  /* ---------- heart rate zones ---------- */
+  .zone-bar{
+    display:flex;
+    align-items:flex-end;
+    gap:3px;
+    height:62px;
+    margin-top:4px;
+  }
+  .zseg{
+    flex-grow:var(--w);
+    flex-basis:0;
+    min-width:0;
+    height:74%;
+    border:0;
+    border-radius:5px 5px 2px 2px;
+    background:var(--zc);
+    padding:0;
+    cursor:pointer;
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    opacity:.62;
+    transition:opacity .18s ease, height .18s ease;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .zseg b{
+    font-family:var(--f-mono);
+    font-size:10px;
+    font-weight:600;
+    letter-spacing:.04em;
+    color:#0a0d0f;
+    padding-top:5px;
+  }
+  .zseg[aria-pressed="true"]{
+    opacity:1;
+    height:100%;
+    box-shadow:0 0 20px -6px var(--zc);
+  }
+  .zseg:first-child{border-radius:5px 5px 2px 2px}
+  .zseg.z2{height:100%;opacity:.95}
+  .z2[aria-pressed="true"]{opacity:1}
+  .zseg.z1{--zc:#8fa3b6}
+  .zseg.z2{--zc:#2fc8dd}
+  .zseg.z3{--zc:#b9d92e}
+  .zseg.z4{--zc:#ff9a3c}
+  .zseg.z5{--zc:#ff4a5e}
+  .zranges{display:flex;gap:3px;margin-top:5px}
+  .zr{
+    flex-grow:var(--w);
+    flex-basis:0;
+    min-width:0;
+    text-align:center;
+    font-family:var(--f-mono);
+    font-size:8.5px;
+    letter-spacing:-.02em;
+    color:var(--ink2);
+    white-space:nowrap;
+    overflow:hidden;
+  }
+  .zr.sel{color:var(--ink);font-weight:600}
+  .zd{
+    margin-top:11px;
+    padding:10px 12px;
+    border:1px solid var(--rule2);
+    border-left:3px solid var(--zc);
+    border-radius:9px;
+    background:var(--panel2);
+  }
+  .zd-top{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+  }
+  .zd-top > div{min-width:0}
+  .zd-z{
+    font-family:var(--f-cond);
+    font-weight:700;
+    font-size:22px;
+    line-height:1;
+    letter-spacing:.02em;
+  }
+  .zd-range{
+    display:block;
+    margin-top:2px;
+    font-family:var(--f-mono);
+    font-size:9.5px;
+    color:var(--ink2);
+    letter-spacing:.01em;
+  }
+  .zd-pace{
+    font-family:var(--f-mono);
+    font-size:12px;
+    font-weight:600;
+    letter-spacing:-.01em;
+    white-space:nowrap;
+  }
+  .zd-use{
+    margin:5px 0 0;
+    font-size:12px;
+    font-weight:600;
+    letter-spacing:-.01em;
+  }
+  .zd-desc{
+    margin:2px 0 0;
+    font-size:11px;
+    line-height:1.45;
+    color:var(--ink2);
+    word-break:keep-all;
+  }
+  .ladder{
+    margin-top:11px;
+    border-top:1px solid var(--rule2);
+  }
+  .lad{
+    display:flex;
+    align-items:baseline;
+    gap:8px;
+    padding:6px 0;
+    border-bottom:1px solid var(--rule2);
+  }
+  .lad:last-child{border-bottom:0}
+  .lad-name{
+    font-size:11.5px;
+    font-weight:600;
+    letter-spacing:-.01em;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .lad-dots{
+    flex:1 1 auto;
+    min-width:8px;
+    border-bottom:1px dotted var(--rule);
+    transform:translateY(-3px);
+  }
+  .lad-pace{
+    font-family:var(--f-mono);
+    font-size:11px;
+    letter-spacing:-.02em;
+    white-space:nowrap;
+  }
+  .lad-z{
+    flex:none;
+    font-family:var(--f-mono);
+    font-size:8.5px;
+    letter-spacing:.06em;
+    color:var(--ink2);
+    border:1px solid var(--rule);
+    border-radius:3px;
+    padding:2px 4px;
+    white-space:nowrap;
+  }
+
+  /* ---------- tabs ---------- */
+  .tabs-panel{padding:0;overflow:hidden}
+  .tabs{
+    display:flex;
+    gap:2px;
+    padding:8px 8px 0;
+    overflow-x:auto;
+    scrollbar-width:none;
+    position:relative;
+    border-bottom:1px solid var(--rule2);
+  }
+  .tabs::-webkit-scrollbar{display:none}
+  .tabs button{
+    flex:1 0 auto;
+    font-family:var(--f-sans);
+    font-size:12px;
+    font-weight:600;
+    letter-spacing:-.01em;
+    color:var(--ink2);
+    background:transparent;
+    border:0;
+    border-bottom:2px solid transparent;
+    padding:9px 8px 10px;
+    cursor:pointer;
+    white-space:nowrap;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .tabs button[aria-selected="true"]{
+    color:var(--ink);
+    border-bottom-color:var(--red);
+  }
+  .tabpanels{padding:4px 13px 14px}
+
+  /* timeline */
+  .tl{position:relative;padding:2px 0 0 18px}
+  .tl::before{
+    content:"";
+    position:absolute;
+    left:4px;top:10px;bottom:10px;
+    width:1px;
+    background:var(--rule);
+  }
+  .tl-item{
+    position:relative;
+    display:grid;
+    grid-template-columns:50px minmax(0,1fr);
+    gap:10px;
+    padding:10px 0;
+    border-bottom:1px solid var(--rule2);
+  }
+  .tl-item:last-child{border-bottom:0}
+  .tl-item::before{
+    content:"";
+    position:absolute;
+    left:-17px;top:15px;
+    width:9px;height:9px;
+    border-radius:50%;
+    background:var(--panel);
+    border:2px solid var(--red);
+  }
+  .tl-item.today::before{background:var(--red)}
+  .tl-date{display:flex;flex-direction:column;gap:1px}
+  .tl-date b{
+    font-family:var(--f-cond);
+    font-weight:600;
+    font-size:20px;
+    line-height:1;
+    letter-spacing:.01em;
+    font-variant-numeric:tabular-nums;
+  }
+  .tl-date span{
+    font-family:var(--f-mono);
+    font-size:9px;
+    color:var(--ink2);
+    letter-spacing:.06em;
+  }
+  .tl-body{min-width:0}
+  .chips{display:flex;flex-wrap:wrap;gap:4px}
+  .chip{
+    display:inline-flex;
+    align-items:center;
+    gap:5px;
+    padding:4px 7px;
+    border:1px solid var(--rule);
+    border-radius:6px;
+    background:var(--panel2);
+    font-family:var(--f-mono);
+    font-size:9.5px;
+    line-height:1.35;
+    letter-spacing:-.01em;
+    color:var(--ink);
+    max-width:100%;
+  }
+  .chip::before{
+    content:"";
+    flex:none;
+    width:5px;height:5px;
+    border-radius:1px;
+    background:var(--cc,var(--ink2));
+  }
+  .chip.cross{--cc:var(--golf)}
+  .chip.run{--cc:var(--run)}
+  .chip.wt{--cc:var(--wt)}
+  .chip.kcal{--cc:var(--amber)}
+  .chip.rest{--cc:var(--ink2);color:var(--ink2)}
+  .chip.jump{
+    margin-top:6px;
+    --cc:var(--red);
+    color:var(--red);
+    border-color:var(--red);
+    background:var(--accent-bg);
+    cursor:pointer;
+    font-family:var(--f-sans);
+    font-size:11px;
+    font-weight:600;
+  }
+  .chip.jump:active{opacity:.7}
+  .tl-note{
+    margin:6px 0 0;
+    font-size:11.5px;
+    line-height:1.5;
+    color:var(--ink2);
+    word-break:keep-all;
+  }
+
+  /* weekly routine */
+  .day{
+    display:grid;
+    grid-template-columns:34px minmax(0,1fr);
+    gap:9px;
+    padding:9px 0;
+    border-bottom:1px solid var(--rule2);
+  }
+  .day:last-of-type{border-bottom:0}
+  .day-badge{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    width:30px;height:30px;
+    border-radius:50%;
+    border:1px solid var(--rule);
+    font-family:var(--f-sans);
+    font-size:12.5px;
+    font-weight:700;
+    color:var(--ink2);
+    background:var(--panel2);
+  }
+  .day.today .day-badge{
+    border-color:var(--red);
+    color:var(--paper);
+    background:var(--red);
+  }
+  .day-body{min-width:0}
+  .day-line{display:flex;gap:6px;align-items:baseline;padding:1px 0}
+  .day-k{
+    flex:none;
+    width:52px;
+    font-family:var(--f-mono);
+    font-size:8.5px;
+    letter-spacing:.08em;
+    color:var(--ink2);
+    text-transform:uppercase;
+  }
+  .day-v{
+    flex:1 1 auto;
+    min-width:0;
+    font-size:11.5px;
+    line-height:1.45;
+    color:var(--ink);
+    word-break:keep-all;
+  }
+  .day.today .day-k{color:var(--red)}
+  .b2{
+    margin-top:11px;
+    padding:10px 11px;
+    border:1px solid var(--rule);
+    border-radius:9px;
+    background:var(--panel2);
+  }
+  .b2 .lbl{display:block;margin-bottom:4px}
+  .b2 p{margin:0;font-size:11px;line-height:1.6;color:var(--ink2);word-break:keep-all}
+  .b2 b{color:var(--ink);font-weight:600}
+
+  /* ---------- forms / settings ---------- */
+  .form{display:grid;gap:10px;margin-top:6px}
+  .field{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .field > span{
+    font-family:var(--f-mono);
+    font-size:8.5px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--ink2);
+  }
+  .field input{
+    width:100%;
+    min-width:0;
+    font-family:var(--f-sans);
+    font-size:13.5px;
+    color:var(--ink);
+    background:var(--panel2);
+    border:1px solid var(--rule);
+    border-radius:8px;
+    padding:9px 10px;
+    -webkit-appearance:none;
+    appearance:none;
+  }
+  .field input:focus{outline:none;border-color:var(--red);background:var(--panel)}
+  .field-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0}
+  @media (min-width:560px){
+    .field-row.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+  }
+  .hint{font-size:11px;line-height:1.55;color:var(--ink2);margin:0;word-break:keep-all}
+  .hint a{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
+  .sec-title{
+    display:block;
+    margin:16px 0 8px;
+    padding-top:12px;
+    border-top:1px solid var(--rule2);
+    font-family:var(--f-mono);
+    font-size:9px;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    color:var(--ink2);
+  }
+  .form-msg{margin-top:8px;font-size:11.5px;line-height:1.5;color:var(--ink2);min-height:16px}
+  .form-msg.ok{color:var(--volt)}
+  .form-msg.err{color:var(--red)}
+  .btn-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}
+  .btn{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    font-family:var(--f-sans);
+    font-size:12.5px;
+    font-weight:600;
+    letter-spacing:-.01em;
+    padding:10px 14px;
+    border-radius:9px;
+    border:1px solid var(--rule);
+    background:var(--panel2);
+    color:var(--ink);
+    cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  .btn.danger{color:var(--red);border-color:var(--red);background:var(--accent-bg)}
+  .btn[disabled]{opacity:.45;pointer-events:none}
+  @media (prefers-color-scheme: dark){
+    .btn.primary{background:var(--volt);color:#080b0d;border-color:var(--volt)}
+    .btn.danger{color:var(--red);border-color:var(--red)}
+  }
+  .export-area{
+    margin-top:10px;
+    border:1px solid var(--rule);
+    border-radius:9px;
+    background:var(--panel2);
+    padding:0 10px;
+  }
+  .export-area summary{
+    font-family:var(--f-mono);
+    font-size:9.5px;
+    letter-spacing:.1em;
+    color:var(--ink2);
+    cursor:pointer;
+    padding:9px 0;
+    list-style:none;
+  }
+  .export-area summary::-webkit-details-marker{display:none}
+  .export-area summary::before{content:"＋ "}
+  .export-area[open] summary::before{content:"－ "}
+  .export-area textarea{
+    width:100%;
+    min-height:96px;
+    font-family:var(--f-mono);
+    font-size:10.5px;
+    line-height:1.5;
+    color:var(--ink);
+    background:var(--panel);
+    border:1px solid var(--rule);
+    border-radius:7px;
+    padding:8px;
+    resize:vertical;
+    margin-bottom:8px;
+  }
+  .export-area .btn-row{margin-bottom:10px}
+
+  /* misc */
+  .empty{padding:14px 4px 6px;text-align:center;font-size:12px;line-height:1.65;color:var(--ink2)}
+  .empty p{margin:0}
+  .empty p + p{margin-top:4px}
+  .toast{
+    position:fixed;
+    left:50%;
+    bottom:calc(20px + env(safe-area-inset-bottom));
+    transform:translate(-50%,12px);
+    max-width:calc(100vw - 32px);
+    padding:10px 16px;
+    border-radius:999px;
+    background:var(--ink);
+    color:var(--paper);
+    font-size:12.5px;
+    line-height:1.4;
+    text-align:center;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .2s ease, transform .2s ease;
+    z-index:50;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* footer */
+  .foot{
+    grid-column:1 / -1;
+    padding:6px 2px 0;
+    font-family:var(--f-mono);
+    font-size:8.5px;
+    line-height:1.7;
+    letter-spacing:.03em;
+    color:var(--ink2);
+    opacity:.85;
+  }
+  .foot b{font-weight:500;color:var(--ink);opacity:.75}
+  @media (prefers-reduced-motion: reduce){
+    *{animation:none !important;transition:none !important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topline">
+    <span class="brand"><i></i>PACENOTE · RACE CONTROL</span>
+    <span class="topline-right">
+      <span class="clock" id="clock"></span>
+      <button type="button" class="gear" id="btnGear" aria-label="목표와 설정 열기" title="설정">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 14.6a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.56-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9.1a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9.1a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1.03z"/></svg>
+      </button>
+    </span>
+  </div>
+
+  <section class="bib" aria-label="목표 대회">
+    <div class="bib-head">
+      <span class="bib-no">PACENOTE</span>
+      <span class="bib-race" id="bibRace">2027 오사카 마라톤</span>
+      <span class="bib-km">42.195 KM</span>
+    </div>
+    <div class="bib-mid">
+      <h1 class="bib-name" id="bibName">PACENOTE</h1>
+      <div class="dday" id="ddayBox"><span class="pre" id="dPre">D-</span><span id="dMain">0</span></div>
+      <p class="bib-when" id="bibWhen">—</p>
+    </div>
+    <div class="bib-stub">
+      <div class="stub-cell hi"><span>GOAL</span><b id="stubGoal">3:48:00</b></div>
+      <div class="stub-cell"><span>PACE</span><b id="stubPace">5:24<em>/km</em></b></div>
+      <div class="stub-cell"><span>HALF</span><b id="stubHalf">1:54:00</b></div>
+      <div class="timing">PACENOTE · 42.195</div>
+    </div>
+  </section>
+
+  <div class="raceside">
+    <div class="chiprow">
+      <div class="racechip challenge">
+        <span class="rc-lbl">WEEKS TO RACE</span>
+        <b id="chipWeeks">—</b>
+        <span class="rc-sub" id="chipWeeksSub">대회 날짜를 설정하세요</span>
+      </div>
+      <div class="racechip goal">
+        <span class="rc-lbl">GOAL PACE</span>
+        <b id="chipPace">—</b>
+        <span class="rc-sub" id="chipPaceSub">—</span>
+      </div>
+    </div>
+
+    <aside class="alert" aria-label="이번 주 기록 요약">
+      <span class="alert-dot" aria-hidden="true"></span>
+      <div>
+        <p class="alert-t" id="weekTitle">—</p>
+        <p class="alert-s" id="weekSub">—</p>
+      </div>
+    </aside>
+  </div>
+
+  <section class="band span2" aria-label="페이스 밴드">
+    <div class="band-head">
+      <span class="lbl" id="bandLbl">PACE BAND</span>
+      <b class="band-mp" id="bandMp">—</b>
+    </div>
+    <div class="band-track" id="bandTrack"></div>
+  </section>
+
+  <section class="panel cum" aria-label="이번 달 누적">
+    <div class="p-head">
+      <span class="lbl" id="cumLbl">VOLUME</span>
+      <span class="p-meta" id="cumMeta">—</span>
+    </div>
+    <div class="tiles">
+      <div class="tile run">
+        <span class="t-lbl">러닝</span>
+        <b class="t-num" id="tRun">0<em>km</em></b>
+        <span class="t-sub" id="tRunSub">이번 달 기록 없음</span>
+        <span class="t-delta" id="dRun" hidden></span>
+      </div>
+      <div class="tile wt">
+        <span class="t-lbl">웨이트</span>
+        <b class="t-num" id="tWt">0<em>세트</em></b>
+        <span class="t-sub" id="tWtSub">이번 달 기록 없음</span>
+        <span class="t-delta" id="dWt" hidden></span>
+      </div>
+      <div class="tile cross">
+        <span class="t-lbl">크로스</span>
+        <b class="t-num" id="tCross">0<em>분</em></b>
+        <span class="t-sub" id="tCrossSub">이번 달 기록 없음</span>
+        <span class="t-delta" id="dCross" hidden></span>
+      </div>
+    </div>
+    <div class="mileage-box" id="mileageBox" aria-label="월별 누적 및 추세 예상 마일리지">
+      <div class="m-head">
+        <span class="lbl">MONTHLY MILEAGE · TREND</span>
+        <span class="p-meta">실시간 반영</span>
+      </div>
+      <div class="m-kpis">
+        <div class="m-kpi">
+          <span class="m-kpi-l" id="mCurLbl">이번 달 누적 마일리지</span>
+          <b class="m-kpi-v" id="mCurVal">0<em>km</em></b>
+          <span class="m-kpi-s" id="mCurSub">—</span>
+        </div>
+        <div class="m-kpi trend">
+          <span class="m-kpi-l" id="mEstLbl">이번 달 말 추세 예상</span>
+          <b class="m-kpi-v" id="mEstVal">0<em>km</em></b>
+          <span class="m-kpi-s" id="mEstSub">—</span>
+        </div>
+      </div>
+      <div class="m-months" id="mMonths"></div>
+    </div>
+    <div class="chart-head">
+      <span class="lbl">DAILY RUN · KM</span>
+      <span class="p-meta" id="chartMeta">—</span>
+    </div>
+    <div class="chart" id="runChart" role="img" aria-label="이번 달 일별 러닝 거리 막대 그래프"></div>
+  </section>
+
+  <section class="panel log" id="log" aria-label="운동 기록 입력">
+    <div class="p-head">
+      <span class="lbl">LOG WORKOUT</span>
+      <span class="p-meta" id="saveState">—</span>
+    </div>
+    <div class="date-row">
+      <label class="date-field">
+        <span>날짜</span>
+        <input type="date" id="logDate" aria-label="기록할 날짜">
+      </label>
+      <button type="button" class="mini-btn" id="btnToday">오늘</button>
+    </div>
+
+    <div class="log-row run">
+      <div class="log-name">러닝</div>
+      <div class="log-ctl">
+        <button type="button" class="step" data-kind="run" data-step="-0.5" aria-label="러닝 0.5킬로 줄이기">−</button>
+        <div class="log-input">
+          <input id="vRun" type="number" min="0" max="60" step="0.01" inputmode="decimal" placeholder="0" aria-label="러닝 거리(km)">
+          <span>km</span>
+        </div>
+        <button type="button" class="step" data-kind="run" data-step="0.5" aria-label="러닝 0.5킬로 늘리기">＋</button>
+      </div>
+      <div class="quick">
+        <button type="button" data-kind="run" data-set="5">5km</button>
+        <button type="button" data-kind="run" data-set="7">7km</button>
+        <button type="button" data-kind="run" data-set="10">10km</button>
+      </div>
+    </div>
+
+    <div class="log-row wt">
+      <div class="log-name">웨이트</div>
+      <div class="log-ctl">
+        <button type="button" class="step" data-kind="wt" data-step="-1" aria-label="웨이트 1세트 줄이기">−</button>
+        <div class="log-input">
+          <input id="vWt" type="number" min="0" max="40" step="1" inputmode="numeric" placeholder="0" aria-label="웨이트 세트 수">
+          <span>세트</span>
+        </div>
+        <button type="button" class="step" data-kind="wt" data-step="1" aria-label="웨이트 1세트 늘리기">＋</button>
+      </div>
+      <div class="quick">
+        <button type="button" data-kind="wt" data-set="10">10</button>
+        <button type="button" data-kind="wt" data-set="15">15</button>
+        <button type="button" data-kind="wt" data-set="19">19</button>
+      </div>
+    </div>
+
+    <div class="log-row cross">
+      <div class="log-name">크로스</div>
+      <div class="log-ctl">
+        <button type="button" class="step" data-kind="cross" data-step="-10" aria-label="크로스 10분 줄이기">−</button>
+        <div class="log-input">
+          <input id="vCross" type="number" min="0" max="300" step="5" inputmode="numeric" placeholder="0" aria-label="크로스 트레이닝 시간(분)">
+          <span>분</span>
+        </div>
+        <button type="button" class="step" data-kind="cross" data-step="10" aria-label="크로스 10분 늘리기">＋</button>
+      </div>
+      <div class="quick">
+        <button type="button" data-kind="cross" data-set="30">30분</button>
+        <button type="button" data-kind="cross" data-set="45">45분</button>
+        <button type="button" data-kind="cross" data-set="60">60분</button>
+      </div>
+    </div>
+
+    <div class="log-row diet">
+      <div class="log-name">식단</div>
+      <div class="diet-box">
+        <textarea id="vDiet" rows="2" placeholder="예: 아침 오트밀·바나나, 점심 닭가슴살 샐러드, 저녁 현미밥+생선" aria-label="이 날의 식단"></textarea>
+      </div>
+    </div>
+
+    <div class="cal-row">
+      <div class="cal-card">
+        <div class="cal-top"><span>섭취 칼로리</span></div>
+        <div class="cal-inp">
+          <input id="vIntake" type="number" min="0" max="8000" step="10" inputmode="numeric" placeholder="0" aria-label="섭취 칼로리">
+          <span>kcal</span>
+        </div>
+      </div>
+      <div class="cal-card">
+        <div class="cal-top">
+          <span>운동 소모</span>
+          <button type="button" class="cal-auto" id="btnEstBurn">자동추정</button>
+        </div>
+        <div class="cal-inp">
+          <input id="vBurn" type="number" min="0" max="6000" step="10" inputmode="numeric" placeholder="0" aria-label="운동 소모 칼로리">
+          <span>kcal</span>
+        </div>
+      </div>
+    </div>
+    <div class="cal-bal" id="calBal">섭취·운동 소모 칼로리를 입력하면 일일 수지가 계산됩니다.</div>
+
+    <p class="log-sum" id="logSum"></p>
+
+    <div class="btn-row">
+      <button type="button" class="btn danger" id="btnDeleteDay">이 날 기록 삭제</button>
+    </div>
+  </section>
+
+  <section class="panel hr span2" aria-label="심박 존">
+    <div class="p-head">
+      <span class="lbl">HEART RATE ZONES</span>
+      <span class="p-meta" id="hrMeta">—</span>
+    </div>
+    <div class="zone-bar" role="group" aria-label="심박 존 5구간 · 눌러서 상세 보기">
+      <button type="button" class="zseg z1" aria-pressed="false" data-zone="0" style="--w:18"><b>Z1</b></button>
+      <button type="button" class="zseg z2" aria-pressed="true" data-zone="1" style="--w:18"><b>Z2</b></button>
+      <button type="button" class="zseg z3" aria-pressed="false" data-zone="2" style="--w:17"><b>Z3</b></button>
+      <button type="button" class="zseg z4" aria-pressed="false" data-zone="3" style="--w:18"><b>Z4</b></button>
+      <button type="button" class="zseg z5" aria-pressed="false" data-zone="4" style="--w:19"><b>Z5</b></button>
+    </div>
+    <div class="zranges">
+      <span class="zr" style="--w:18">—</span>
+      <span class="zr" style="--w:18">—</span>
+      <span class="zr" style="--w:17">—</span>
+      <span class="zr" style="--w:18">—</span>
+      <span class="zr" style="--w:19">—</span>
+    </div>
+    <div class="zd" id="zoneDetail" style="--zc:#2fc8dd"></div>
+    <div class="ladder" id="ladder"></div>
+  </section>
+
+  <section class="panel tabs-panel span2" id="tabsPanel" aria-label="훈련 일지와 설정">
+    <div class="tabs" role="tablist" aria-label="보기 선택">
+      <button type="button" role="tab" id="tab-diary" aria-controls="p-diary" aria-selected="true">훈련 일지</button>
+      <button type="button" role="tab" id="tab-week" aria-controls="p-week" aria-selected="false">주간 루틴</button>
+      <button type="button" role="tab" id="tab-set" aria-controls="p-set" aria-selected="false">설정 · 백업</button>
+    </div>
+    <div class="tabpanels">
+      <div role="tabpanel" id="p-diary" aria-labelledby="tab-diary">
+        <div class="tl" id="tl"></div>
+      </div>
+
+      <div role="tabpanel" id="p-week" aria-labelledby="tab-week" hidden>
+        <div id="week"></div>
+        <div class="b2">
+          <span class="lbl">WEEKLY RULE OF THUMB</span>
+          <p><b>주간 주행거리는 전주 대비 10% 이내로</b> 늘리고, 3~4주마다 한 주는 20~30% 줄여 회복합니다.<br>
+             강도 훈련은 주 2회(스피드 1 · 템포 1)까지, 롱런 다음 날은 반드시 이지런이나 완전 휴식으로 둡니다.<br>
+             통증·수면 부족·안정 시 심박 상승이 겹치면 계획보다 <b>강도를 낮추는 쪽</b>을 먼저 선택하세요.</p>
+        </div>
+      </div>
+
+      <div role="tabpanel" id="p-set" aria-labelledby="tab-set" hidden>
+        <form id="setForm" class="form" novalidate>
+          <div class="field">
+            <span>목표 대회명</span>
+            <input id="setRaceName" type="text" maxlength="40" placeholder="예: 2027 오사카 마라톤" autocomplete="off">
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <span>대회 날짜</span>
+              <input id="setRaceDate" type="date">
+            </div>
+            <div class="field">
+              <span>목표 완주 기록</span>
+              <input id="setGoalTime" type="text" inputmode="numeric" placeholder="3:48:00" autocomplete="off">
+            </div>
+          </div>
+          <div class="field">
+            <span>BIB 이름 (선택)</span>
+            <input id="setNickname" type="text" maxlength="16" placeholder="PACENOTE" autocomplete="off">
+          </div>
+          <p class="hint">대회 날짜와 목표 기록을 바꾸면 D-day, 페이스 밴드, 심박 존, 추천 페이스가 모두 다시 계산됩니다.</p>
+
+          <span class="sec-title">심박 · 대사</span>
+          <div class="field-row three">
+            <div class="field">
+              <span>최대심박수</span>
+              <input id="setMaxHR" type="number" min="120" max="230" step="1" inputmode="numeric">
+            </div>
+            <div class="field">
+              <span>안정 시 심박수</span>
+              <input id="setRestHR" type="number" min="30" max="110" step="1" inputmode="numeric">
+            </div>
+            <div class="field">
+              <span>기초대사량 (kcal)</span>
+              <input id="setBMR" type="number" min="800" max="3500" step="10" inputmode="numeric">
+            </div>
+          </div>
+          <p class="hint">심박 존은 여유심박(%HRR, Karvonen) 방식 — 안정 시 심박 + (최대−안정) × 비율로 계산합니다.</p>
+
+          <span class="sec-title">목표</span>
+          <div class="field">
+            <span>월 목표 주행거리 (km)</span>
+            <input id="setMonthly" type="number" min="0" max="1000" step="5" inputmode="numeric">
+          </div>
+
+          <div class="btn-row">
+            <button type="submit" class="btn primary">설정 저장</button>
+            <button type="button" class="btn" id="btnResetSettings">기본값으로</button>
+          </div>
+          <div class="form-msg" id="setMsg" role="status"></div>
+
+          <span class="sec-title">데이터 백업</span>
+          <p class="hint">모든 운동·식단·목표 기록은 이 기기의 브라우저 저장소(localStorage)에만 저장됩니다. 기기를 바꾸기 전에 JSON으로 내보내 두세요.</p>
+          <div class="btn-row">
+            <button type="button" class="btn" id="btnExport">JSON 내보내기</button>
+            <button type="button" class="btn" id="btnImport">JSON 불러오기</button>
+            <input type="file" id="importFile" accept="application/json,.json" hidden>
+          </div>
+          <details class="export-area" id="exportArea">
+            <summary>백업 데이터를 텍스트로 보기</summary>
+            <textarea id="exportText" readonly rows="6" spellcheck="false" aria-label="백업 JSON"></textarea>
+            <div class="btn-row"><button type="button" class="btn" id="btnCopyExport">전체 선택해 복사</button></div>
+          </details>
+          <details class="export-area">
+            <summary>붙여넣은 데이터 불러오기</summary>
+            <textarea id="importText" rows="6" spellcheck="false" placeholder='{"app":"pacenote", ...}' aria-label="불러올 JSON"></textarea>
+            <div class="btn-row"><button type="button" class="btn" id="btnImportText">이 내용으로 불러오기</button></div>
+          </details>
+          <div class="form-msg" id="dataMsg" role="status"></div>
+
+          <span class="sec-title">앱 정보</span>
+          <p class="hint">페이스노트 v1.0.0 · <a href="privacy.html">개인정보처리방침</a><br>
+            계정·서버·광고·추적 없음. 입력한 내용은 기기 밖으로 나가지 않습니다.</p>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <div class="foot">
+    <b>페이스노트</b> 1.0.0 · 마라톤 훈련 대시보드 — D-day · 페이스 밴드 · 심박 존 · 월별 마일리지 · 칼로리 수지<br>
+    <b>저장</b> 이 기기의 브라우저 저장소(localStorage) · 서버로 전송되지 않습니다 · <a href="privacy.html" style="color:inherit">개인정보처리방침</a>
+  </div>
+
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<noscript>
+  <p style="max-width:640px;margin:24px auto;padding:0 16px;font-family:sans-serif">
+    페이스노트는 기록을 기기에 저장하는 앱입니다. JavaScript를 켜야 계산과 저장이 동작합니다.
+  </p>
+</noscript>
+
+<script>
+(function(){
+  'use strict';
+
+  /* =========================================================
+     helpers
+     ========================================================= */
+  function $(id){ return document.getElementById(id); }
+  function pad2(n){ return (n < 10 ? '0' : '') + n; }
+  function isoOf(d){ return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function parseISO(s){
+    if(!s){ return null; }
+    var p = String(s).split('-');
+    if(p.length !== 3){ return null; }
+    var y = Number(p[0]), mo = Number(p[1]), da = Number(p[2]);
+    if(!isFinite(y) || !isFinite(mo) || !isFinite(da)){ return null; }
+    if(mo < 1 || mo > 12 || da < 1 || da > 31){ return null; }
+    var d = new Date(y, mo - 1, da);
+    /* 2026-02-31 같은 값이 다음 달로 넘어가는 것을 막는다 */
+    if(d.getFullYear() !== y || d.getMonth() !== mo - 1 || d.getDate() !== da){ return null; }
+    if(isNaN(d.getTime())){ return null; }
+    return d;
+  }
+  function el(tag, cls, text){
+    var e = document.createElement(tag);
+    if(cls){ e.className = cls; }
+    if(text !== undefined && text !== null){ e.textContent = text; }
+    return e;
+  }
+  function num(v, def, min, max){
+    var n = parseFloat(v);
+    if(!isFinite(n)){ n = def; }
+    if(min !== undefined && n < min){ n = min; }
+    if(max !== undefined && n > max){ n = max; }
+    return n;
+  }
+  function fmtNum(v, dec){
+    var d = (dec === undefined) ? 2 : dec;
+    var p = Math.pow(10, d);
+    var n = Math.round(v * p) / p;
+    return String(n);
+  }
+
+  var WEEK = ['일','월','화','수','목','금','토'];
+  var MON = ['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'];
+  var today = new Date();
+  var todayISO = isoOf(today);
+
+  var DEFAULTS = {
+    raceName: '2027 오사카 마라톤',
+    raceDate: '2027-02-28',
+    goalTime: '3:48:00',
+    nickname: 'PACENOTE',
+    maxHR: 178,
+    restHR: 50,
+    bmr: 1650,
+    monthlyGoal: 160
+  };
+  var DATA_KEY = 'pacenote:data:v1';
+  var TAB_KEY = 'pacenote:tab';
+  var APP_VERSION = '1.0.0';
+
+  /* =========================================================
+     time / pace helpers
+     ========================================================= */
+  function parseTime(str){
+    if(str === null || str === undefined){ return null; }
+    var t = String(str).trim();
+    if(!t){ return null; }
+    var p = t.split(':');
+    if(p.length === 2){ p = [p[0], p[1], '0']; }  /* "3:48" = 3시간 48분 */
+    if(p.length !== 3){ return null; }
+    var h = parseInt(p[0], 10), m = parseInt(p[1], 10), s = parseInt(p[2], 10);
+    if(!isFinite(h) || !isFinite(m) || !isFinite(s)){ return null; }
+    if(h < 0 || m < 0 || m > 59 || s < 0 || s > 59){ return null; }
+    return h * 3600 + m * 60 + s;
+  }
+  function fmtClock(sec){
+    sec = Math.round(sec);
+    var h = Math.floor(sec / 3600);
+    var m = Math.floor((sec % 3600) / 60);
+    var s = sec % 60;
+    return h > 0 ? h + ':' + pad2(m) + ':' + pad2(s) : m + ':' + pad2(s);
+  }
+  function fmtPace(sec){
+    sec = Math.round(sec);
+    return Math.floor(sec / 60) + ':' + pad2(sec % 60);
+  }
+  function round5(sec){ return Math.round(sec / 5) * 5; }
+
+  /* =========================================================
+     store
+     ========================================================= */
+  var store = { settings: normalizeSettings(null), entries: {} };
+
+  function normalizeSettings(o){
+    o = o || {};
+    var s = {};
+    s.raceName = String(o.raceName || '').trim().slice(0, 40) || DEFAULTS.raceName;
+    s.raceDate = parseISO(o.raceDate) ? String(o.raceDate) : DEFAULTS.raceDate;
+    var gt = parseTime(o.goalTime);
+    s.goalTime = gt ? fmtClock(gt) : DEFAULTS.goalTime;
+    s.nickname = String(o.nickname || '').trim().slice(0, 16) || DEFAULTS.nickname;
+    s.maxHR = Math.round(num(o.maxHR, DEFAULTS.maxHR, 120, 230));
+    s.restHR = Math.round(num(o.restHR, DEFAULTS.restHR, 30, 110));
+    if(s.restHR >= s.maxHR){ s.restHR = DEFAULTS.restHR; }
+    s.bmr = Math.round(num(o.bmr, DEFAULTS.bmr, 800, 3500));
+    s.monthlyGoal = Math.round(num(o.monthlyGoal, DEFAULTS.monthlyGoal, 0, 1000));
+    return s;
+  }
+
+  function sanitizeEntries(src){
+    var out = {};
+    for(var k in src){
+      if(!Object.prototype.hasOwnProperty.call(src, k)){ continue; }
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(k)){ continue; }
+      if(!parseISO(k)){ continue; }
+      var e = src[k];
+      if(!e || typeof e !== 'object'){ continue; }
+      var t = {};
+      var r = parseFloat(e.run);
+      if(isFinite(r) && r > 0){ t.run = Math.round(r * 100) / 100; }
+      var w = parseFloat(e.wt);
+      if(isFinite(w) && w > 0){ t.wt = Math.round(w); }
+      var c = parseFloat(e.cross);
+      if(isFinite(c) && c > 0){ t.cross = Math.round(c); }
+      var i = parseFloat(e.intake);
+      if(isFinite(i) && i > 0){ t.intake = Math.round(i); }
+      var b = parseFloat(e.burn);
+      if(isFinite(b) && b > 0){ t.burn = Math.round(b); }
+      if(typeof e.diet === 'string' && e.diet.trim()){ t.diet = e.diet.trim().slice(0, 500); }
+      for(var p in t){
+        if(Object.prototype.hasOwnProperty.call(t, p)){ out[k] = t; break; }
+      }
+    }
+    return out;
+  }
+
+  function loadStore(){
+    try{
+      var raw = localStorage.getItem(DATA_KEY);
+      if(raw){
+        var o = JSON.parse(raw);
+        if(o && typeof o === 'object'){
+          store.settings = normalizeSettings(o.settings);
+          if(o.entries && typeof o.entries === 'object'){
+            store.entries = sanitizeEntries(o.entries);
+          }
+        }
+      }
+    }catch(err){}
+  }
+  function persist(){
+    try{
+      localStorage.setItem(DATA_KEY, JSON.stringify(store));
+      return true;
+    }catch(err){
+      toast('기기에 저장할 수 없습니다 · 브라우저 저장 공간을 확인해 주세요.');
+      return false;
+    }
+  }
+
+  /* =========================================================
+     derived numbers
+     ========================================================= */
+  function goalInfo(){
+    var total = parseTime(store.settings.goalTime) || parseTime(DEFAULTS.goalTime);
+    var pace = total / 42.195;
+    return {
+      total: total,
+      pace: pace,
+      paceSec: Math.round(pace),
+      half: round5(total * 21.0975 / 42.195)
+    };
+  }
+  function daysTo(iso){
+    var d = parseISO(iso);
+    if(!d){ return 0; }
+    var a = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+    var b = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+    return Math.round((b - a) / 86400000);
+  }
+
+  var ZONE_DEFS = [
+    { name:'Z1', color:'#8fa3b6', lo:0.50, hi:0.60, f:[1.28,1.42], use:'회복 · 워밍업 · 쿨다운',
+      desc:'아주 편안한 강도. 워밍업·쿨다운, 다음 날 다리 풀기처럼 몸을 회복시키는 달리기에 씁니다.' },
+    { name:'Z2', color:'#2fc8dd', lo:0.60, hi:0.70, f:[1.15,1.28], use:'지방연소 · 이지런',
+      desc:'대화가 가능한 강도. 주간 주행거리의 대부분을 여기에 두면 지구력이 가장 안정적으로 쌓입니다.' },
+    { name:'Z3', color:'#b9d92e', lo:0.70, hi:0.80, f:[1.05,1.15], use:'유산소 강화 · 스테디',
+      desc:'호흡이 조금 거칠어지는 구간. 롱런 중반이나 빌드업 구간에서 페이스를 끌어올릴 때 씁니다.' },
+    { name:'Z4', color:'#ff9a3c', lo:0.80, hi:0.90, f:[0.97,1.03], use:'마라톤 페이스 · 역치',
+      desc:'목표 페이스가 여기에 들어옵니다. MP 지속주와 템포런으로 레이스 감각을 만듭니다.' },
+    { name:'Z5', color:'#ff4a5e', lo:0.90, hi:1.00, f:[0.85,0.93], use:'인터벌 · 최대',
+      desc:'짧게만. 주 1회 이하로 두고 다음 날은 회복주나 휴식으로 돌리는 것이 안전합니다.' }
+  ];
+
+  function zoneData(){
+    var max = store.settings.maxHR;
+    var rest = store.settings.restHR;
+    var hrr = Math.max(1, max - rest);
+    var mp = goalInfo().pace;
+    var out = [];
+    for(var i = 0; i < ZONE_DEFS.length; i++){
+      var z = ZONE_DEFS[i];
+      var lo = Math.round(rest + hrr * z.lo);
+      var hi = Math.round(rest + hrr * z.hi);
+      if(lo <= rest){ lo = rest + 1; }
+      out.push({
+        name: z.name,
+        color: z.color,
+        range: lo + '–' + hi + ' bpm · ' + Math.round(z.lo * 100) + '–' + Math.round(z.hi * 100) + '% HRR',
+        pace: fmtPace(mp * z.f[0]) + '–' + fmtPace(mp * z.f[1]) + '/km',
+        use: z.use,
+        desc: z.desc
+      });
+    }
+    return out;
+  }
+
+  function monthKey(d){ return d.getFullYear() + '-' + pad2(d.getMonth() + 1); }
+  function statsOf(ym){
+    var st = { km:0, runs:0, longest:0, wt:0, wtCount:0, wtMax:0, cross:0, crossCount:0 };
+    for(var k in store.entries){
+      if(!Object.prototype.hasOwnProperty.call(store.entries, k)){ continue; }
+      if(k.slice(0, 7) !== ym){ continue; }
+      var e = store.entries[k];
+      if(e.run > 0){ st.km += e.run; st.runs++; if(e.run > st.longest){ st.longest = e.run; } }
+      if(e.wt > 0){ st.wt += e.wt; st.wtCount++; if(e.wt > st.wtMax){ st.wtMax = e.wt; } }
+      if(e.cross > 0){ st.cross += e.cross; st.crossCount++; }
+    }
+    return st;
+  }
+  function weekSummary(){
+    var end = parseISO(todayISO);
+    var start = new Date(end.getFullYear(), end.getMonth(), end.getDate() - 6);
+    var km = 0, cnt = 0, longest = 0;
+    var cur = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+    while(cur <= end){
+      var k = isoOf(cur), e = store.entries[k];
+      if(e && e.run > 0){
+        km += e.run; cnt++;
+        if(e.run > longest){ longest = e.run; }
+      }
+      cur.setDate(cur.getDate() + 1);
+    }
+    return { start:start, end:end, km:km, cnt:cnt, longest:longest };
+  }
+
+  /* =========================================================
+     render: hero / chips / band
+     ========================================================= */
+  function renderHero(){
+    var s = store.settings, g = goalInfo(), d = daysTo(s.raceDate), race = parseISO(s.raceDate);
+    $('bibRace').textContent = s.raceName;
+    $('bibName').textContent = s.nickname;
+
+    if(d > 0){
+      $('dPre').textContent = 'D-';
+      $('dMain').textContent = String(d);
+    } else if(d === 0){
+      $('dPre').textContent = 'RACE';
+      $('dMain').textContent = 'DAY';
+    } else {
+      $('dPre').textContent = 'D+';
+      $('dMain').textContent = String(Math.abs(d));
+    }
+    if($('ddayBox')){ $('ddayBox').style.fontSize = (d === 0) ? 'clamp(46px, 14vw, 70px)' : ''; }
+
+    if(race){
+      $('bibWhen').textContent = race.getFullYear() + '.' + pad2(race.getMonth() + 1) + '.' + pad2(race.getDate()) +
+        ' (' + WEEK[race.getDay()] + ') · 목표 ' + fmtClock(g.total);
+    } else {
+      $('bibWhen').textContent = '대회 날짜를 설정해 주세요';
+    }
+
+    $('stubGoal').textContent = fmtClock(g.total);
+    $('stubPace').innerHTML = fmtPace(g.paceSec) + '<em>/km</em>';
+    $('stubHalf').textContent = fmtClock(g.half);
+
+    var weeks = d > 0 ? Math.ceil(d / 7) : 0;
+    $('chipWeeks').textContent = d > 0 ? 'W-' + weeks : (d === 0 ? 'RACE' : 'D+' + Math.abs(d));
+    $('chipWeeksSub').textContent = d > 0
+      ? '대회까지 ' + d + '일'
+      : (d === 0 ? '이번 주가 대회 주간입니다' : '대회가 지났습니다 · 다음 대회를 설정하세요');
+    $('chipPace').textContent = fmtPace(g.paceSec);
+    $('chipPaceSub').textContent = '목표 ' + fmtClock(g.total) + ' · 하프 ' + fmtClock(g.half);
+  }
+
+  function renderBand(){
+    var g = goalInfo();
+    $('bandLbl').textContent = 'PACE BAND · ' + fmtClock(g.total);
+    $('bandMp').innerHTML = fmtPace(g.paceSec) + '<span>/km</span>';
+    var host = $('bandTrack');
+    host.innerHTML = '';
+    var pts = [
+      { d:5, l:'5K' }, { d:10, l:'10K' }, { d:15, l:'15K' }, { d:21.0975, l:'HALF' },
+      { d:25, l:'25K' }, { d:30, l:'30K' }, { d:35, l:'35K' }, { d:42.195, l:'FINISH' }
+    ];
+    for(var i = 0; i < pts.length; i++){
+      var sp = el('div', 'split' + (i === pts.length - 1 ? ' fin' : ''));
+      sp.appendChild(el('b', null, fmtClock(round5(g.total * pts[i].d / 42.195))));
+      sp.appendChild(el('span', null, pts[i].l));
+      host.appendChild(sp);
+    }
+  }
+
+  function renderWeekSummary(){
+    var w = weekSummary();
+    var range = (w.start.getMonth() + 1) + '/' + w.start.getDate() + '–' + (w.end.getMonth() + 1) + '/' + w.end.getDate();
+    if(w.cnt > 0){
+      $('weekTitle').textContent = range + ' 러닝 ' + w.cnt + '회 · ' + fmtNum(w.km) + 'km';
+      $('weekSub').textContent = '최장 ' + fmtNum(w.longest) + 'km · 오늘 기록을 남기면 바로 반영됩니다.';
+    } else {
+      $('weekTitle').textContent = range + ' 기록 없음';
+      $('weekSub').textContent = '기록 입력에서 오늘 운동을 남기면 이 카드와 일지가 함께 갱신됩니다.';
+    }
+  }
+
+  /* =========================================================
+     render: cumulative / mileage / chart
+     ========================================================= */
+  function renderCum(){
+    var ym = monthKey(today), st = statsOf(ym);
+    $('cumLbl').textContent = MON[today.getMonth()] + ' VOLUME';
+    $('cumMeta').textContent = (today.getMonth() + 1) + '/' + today.getDate() + ' 기준';
+
+    $('tRun').innerHTML = fmtNum(st.km) + '<em>km</em>';
+    $('tRunSub').textContent = st.runs > 0 ? (st.runs + '회 · 최장 ' + fmtNum(st.longest) + 'km') : '이번 달 기록 없음';
+    $('tWt').innerHTML = String(st.wt) + '<em>세트</em>';
+    $('tWtSub').textContent = st.wtCount > 0 ? (st.wtCount + '회 · 최다 ' + st.wtMax + '세트') : '이번 달 기록 없음';
+    $('tCross').innerHTML = String(st.cross) + '<em>분</em>';
+    $('tCrossSub').textContent = st.crossCount > 0 ? (st.crossCount + '회 · 유산소 보강') : '이번 달 기록 없음';
+
+    renderMileage();
+    renderChart();
+  }
+
+  function renderMileage(){
+    var ym = monthKey(today);
+    var curKm = statsOf(ym).km;
+    var day = today.getDate();
+    var daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+    var avg = day > 0 ? curKm / day : 0;
+    var est = Math.round(avg * daysInMonth);
+    var target = store.settings.monthlyGoal;
+
+    $('mCurLbl').textContent = (today.getMonth() + 1) + '월 누적 마일리지';
+    $('mCurVal').innerHTML = fmtNum(curKm) + '<em>km</em>';
+    $('mCurSub').textContent = day + '일 경과 · 일평균 ' + fmtNum(avg) + 'km';
+    $('mEstLbl').textContent = (today.getMonth() + 1) + '월 말 추세 예상';
+    $('mEstVal').innerHTML = est + '<em>km</em>';
+    $('mEstSub').textContent = daysInMonth + '일 기준 · 현재 추세 유지 시';
+
+    var host = $('mMonths');
+    host.innerHTML = '';
+    var list = [];
+    for(var i = -2; i <= 0; i++){
+      var d = new Date(today.getFullYear(), today.getMonth() + i, 1);
+      list.push({ ym: monthKey(d), label: (d.getMonth() + 1) + '월' });
+    }
+    for(var j = 0; j < list.length; j++){
+      var it = list[j], val = statsOf(it.ym).km;
+      var pct = target > 0 ? Math.min(100, Math.round(val / target * 100)) : 0;
+      var row = el('div', 'm-row' + (it.ym === ym ? ' now' : ''));
+      row.appendChild(el('span', 'm-mon', it.label));
+      var track = el('div', 'm-track');
+      var fill = el('div', 'm-fill');
+      fill.style.width = pct + '%';
+      track.appendChild(fill);
+      row.appendChild(track);
+      var v = el('span', 'm-val', fmtNum(val) + 'km ');
+      v.appendChild(el('span', null, target > 0 ? '/ 목표 ' + target + 'km' : '/ 목표 미설정'));
+      row.appendChild(v);
+      host.appendChild(row);
+    }
+  }
+
+  function renderChart(){
+    var host = $('runChart');
+    if(!host){ return; }
+    host.innerHTML = '';
+    var ym = monthKey(today);
+    var lastDay = today.getDate();
+    var max = 0, vals = {}, count = 0;
+    for(var k in store.entries){
+      if(!Object.prototype.hasOwnProperty.call(store.entries, k)){ continue; }
+      if(k.slice(0, 7) !== ym){ continue; }
+      var e = store.entries[k];
+      if(e.run > 0){ vals[k] = e.run; count++; if(e.run > max){ max = e.run; } }
+    }
+    var scale = Math.max(10, Math.ceil(max * 1.1));
+    for(var day = 1; day <= lastDay; day++){
+      var iso = ym + '-' + pad2(day);
+      var v = vals[iso] || 0;
+      var bar = el('div', 'cbar' + (day === lastDay ? ' today' : ''));
+      var showVal = v > 0 && (lastDay <= 18 || v === max);
+      bar.appendChild(el('span', 'cval', showVal ? fmtNum(v) : ''));
+      var track = el('div', 'ctrack');
+      var fill = el('div', 'cfill');
+      fill.style.height = (v > 0 ? Math.max(6, Math.round(v / scale * 100)) : 0) + '%';
+      track.appendChild(fill);
+      bar.appendChild(track);
+      var showLabel = (day === 1 || day % 5 === 0 || day === lastDay);
+      bar.appendChild(el('span', 'cday', showLabel ? String(day) : ''));
+      host.appendChild(bar);
+    }
+    host.setAttribute('aria-label', (today.getMonth() + 1) + '월 1일부터 ' + lastDay + '일까지 일별 러닝 거리 막대 그래프');
+    $('chartMeta').textContent = (today.getMonth() + 1) + '/' + lastDay + ' 기준 · 기록 ' + count + '일';
+  }
+
+  /* =========================================================
+     render: heart rate
+     ========================================================= */
+  var selectedZone = 1;
+
+  function renderHR(){
+    $('hrMeta').textContent = 'MAX ' + store.settings.maxHR + ' · REST ' + store.settings.restHR + ' · %HRR';
+    var zones = zoneData();
+    var zrs = document.querySelectorAll('.zr');
+    for(var i = 0; i < zones.length && i < zrs.length; i++){
+      zrs[i].textContent = zones[i].range.split(' bpm')[0];
+    }
+    renderZoneDetail(selectedZone);
+
+    var lad = $('ladder');
+    lad.innerHTML = '';
+    var mp = goalInfo().pace;
+    var rows = [
+      ['이지런 · 회복주', fmtPace(mp * 1.18) + '–' + fmtPace(mp * 1.30), 'Z2'],
+      ['중간 롱런 · 스테디', fmtPace(mp * 1.06) + '–' + fmtPace(mp * 1.14), 'Z3'],
+      ['마라톤 페이스 (MP)', fmtPace(mp), 'Z4'],
+      ['템포 · 역치주', fmtPace(mp * 0.93) + '–' + fmtPace(mp * 0.97), 'Z4–5'],
+      ['인터벌 · 변속주', fmtPace(mp * 0.85) + '–' + fmtPace(mp * 0.90), 'Z5']
+    ];
+    for(var r = 0; r < rows.length; r++){
+      var row = el('div', 'lad');
+      row.appendChild(el('span', 'lad-name', rows[r][0]));
+      row.appendChild(el('span', 'lad-dots'));
+      row.appendChild(el('span', 'lad-pace', rows[r][1]));
+      row.appendChild(el('span', 'lad-z', rows[r][2]));
+      lad.appendChild(row);
+    }
+  }
+
+  function renderZoneDetail(i){
+    var zones = zoneData();
+    if(!zones[i]){ i = 0; }
+    var z = zones[i];
+    var box = $('zoneDetail');
+    box.style.setProperty('--zc', z.color);
+    box.innerHTML = '';
+    var top = el('div', 'zd-top');
+    var left = el('div');
+    left.appendChild(el('span', 'zd-z', z.name));
+    left.appendChild(el('span', 'zd-range', z.range));
+    top.appendChild(left);
+    top.appendChild(el('span', 'zd-pace', z.pace));
+    box.appendChild(top);
+    box.appendChild(el('p', 'zd-use', z.use));
+    box.appendChild(el('p', 'zd-desc', z.desc));
+
+    var btns = document.querySelectorAll('.zseg');
+    var zrs = document.querySelectorAll('.zr');
+    for(var k = 0; k < btns.length; k++){
+      btns[k].setAttribute('aria-pressed', k === i ? 'true' : 'false');
+      if(zrs[k]){ zrs[k].className = 'zr' + (k === i ? ' sel' : ''); }
+    }
+    selectedZone = i;
+  }
+
+  /* =========================================================
+     render: diary / weekly routine
+     ========================================================= */
+  function renderDiary(){
+    var host = $('tl');
+    if(!host){ return; }
+    host.innerHTML = '';
+    var dates = [];
+    for(var k in store.entries){
+      if(Object.prototype.hasOwnProperty.call(store.entries, k)){ dates.push(k); }
+    }
+    dates.sort(function(a, b){ return a < b ? 1 : (a > b ? -1 : 0); });
+
+    if(!dates.length){
+      var empty = el('div', 'empty');
+      empty.appendChild(el('p', null, '아직 기록이 없습니다.'));
+      empty.appendChild(el('p', null, '기록 입력에서 오늘 운동을 남기면 이 일지에 날짜별로 쌓입니다.'));
+      host.appendChild(empty);
+      return;
+    }
+
+    var shown = dates.slice(0, 90);
+    for(var i = 0; i < shown.length; i++){
+      var iso = shown[i];
+      var e = store.entries[iso];
+      var d = parseISO(iso);
+      if(!d){ continue; }
+      var art = el('article', 'tl-item' + (iso === todayISO ? ' today' : ''));
+      var dh = el('div', 'tl-date');
+      dh.appendChild(el('b', null, pad2(d.getMonth() + 1) + '.' + pad2(d.getDate())));
+      dh.appendChild(el('span', null, WEEK[d.getDay()]));
+      art.appendChild(dh);
+
+      var body = el('div', 'tl-body');
+      var row = el('div', 'chips');
+      if(e.run > 0){ row.appendChild(el('span', 'chip run', '러닝 ' + fmtNum(e.run) + 'km')); }
+      if(e.wt > 0){ row.appendChild(el('span', 'chip wt', '웨이트 ' + Math.round(e.wt) + '세트')); }
+      if(e.cross > 0){ row.appendChild(el('span', 'chip cross', '크로스 ' + Math.round(e.cross) + '분')); }
+      if(e.intake > 0){ row.appendChild(el('span', 'chip kcal', '섭취 ' + Math.round(e.intake) + 'kcal')); }
+      if(e.burn > 0){ row.appendChild(el('span', 'chip kcal', '소모 ' + Math.round(e.burn) + 'kcal')); }
+      body.appendChild(row);
+
+      var edit = el('button', 'chip jump', '기록 수정');
+      edit.type = 'button';
+      edit.setAttribute('data-edit', iso);
+      body.appendChild(edit);
+
+      if(e.diet){ body.appendChild(el('p', 'tl-note', '식단 · ' + e.diet)); }
+      if(e.intake > 0 && e.burn > 0){
+        var net = Math.round(e.intake - e.burn);
+        body.appendChild(el('p', 'tl-note',
+          '섭취 ' + Math.round(e.intake) + ' · 운동 소모 ' + Math.round(e.burn) +
+          ' · 순수 차 ' + (net > 0 ? '+' : '') + net + ' kcal'));
+      }
+      art.appendChild(body);
+      host.appendChild(art);
+    }
+  }
+
+  var ROUTINE = [
+    { w:'월', run:'이지런 40분 · 대화가 가능한 속도', str:'당기기 — 등 · 이두 중심', etc:'코어 10분' },
+    { w:'화', run:'스피드 — 인터벌 또는 변속주', str:'밀기 — 가슴 · 어깨 · 삼두', etc:'코어 10분' },
+    { w:'수', run:'이지런 40~50분', str:'하체 — 스쿼트 · 레그컬 · 둔근 · 종아리', etc:'폼롤링 10분' },
+    { w:'목', run:'템포 — 목표 페이스보다 10~15초 느리게', str:'당기기 — 등 · 어깨 후면', etc:'코어 10분' },
+    { w:'금', run:'가벼운 조깅 30분', str:'전신 보조 — 가벼운 무게', etc:'스트레칭' },
+    { w:'토', run:'롱런 — 주간 최장 거리', str:'보강 15분 (둔근 · 종아리 · 고관절)', etc:'보급 · 장비 리허설' },
+    { w:'일', run:'완전 휴식', str:'완전 휴식', etc:'수면 7~8시간' }
+  ];
+
+  function renderWeek(){
+    var host = $('week');
+    if(!host){ return; }
+    host.innerHTML = '';
+    var tIdx = (today.getDay() + 6) % 7;
+    for(var i = 0; i < ROUTINE.length; i++){
+      var r = ROUTINE[i];
+      var day = el('div', 'day' + (i === tIdx ? ' today' : ''));
+      day.appendChild(el('div', 'day-badge', r.w));
+      var body = el('div', 'day-body');
+      var lines = [['러닝', r.run], ['근력', r.str], ['보조', r.etc]];
+      for(var L = 0; L < lines.length; L++){
+        var line = el('div', 'day-line');
+        line.appendChild(el('span', 'day-k', lines[L][0]));
+        line.appendChild(el('span', 'day-v', lines[L][1]));
+        body.appendChild(line);
+      }
+      day.appendChild(body);
+      host.appendChild(day);
+    }
+  }
+
+  /* =========================================================
+     log widget
+     ========================================================= */
+  var KINDS = ['run', 'wt', 'cross'];
+  var INPUTS = { run:'vRun', wt:'vWt', cross:'vCross' };
+  var DELTAS = { run:'dRun', wt:'dWt', cross:'dCross' };
+  var UNITS = { run:'km', wt:'세트', cross:'분' };
+
+  function selectedDate(){
+    var v = $('logDate').value;
+    return parseISO(v) ? v : todayISO;
+  }
+  function prettyDate(iso){
+    var d = parseISO(iso);
+    return d ? (d.getMonth() + 1) + '/' + d.getDate() : iso;
+  }
+  function inputValue(id){
+    var v = parseFloat($(id).value);
+    return isFinite(v) && v > 0 ? v : 0;
+  }
+  function loadDate(){
+    var date = selectedDate();
+    var e = store.entries[date] || {};
+    for(var i = 0; i < KINDS.length; i++){
+      var k = KINDS[i];
+      var v = e[k];
+      $(INPUTS[k]).value = (v && v > 0) ? String(v) : '';
+    }
+    $('vDiet').value = e.diet || '';
+    $('vIntake').value = e.intake ? String(e.intake) : '';
+    $('vBurn').value = e.burn ? String(e.burn) : '';
+    renderSummary();
+  }
+
+  function renderSummary(){
+    var date = selectedDate();
+    var parts = [], has = false;
+    for(var i = 0; i < KINDS.length; i++){
+      var k = KINDS[i], v = inputValue(INPUTS[k]);
+      if(v > 0){
+        has = true;
+        parts.push(k === 'run' ? fmtNum(v) + 'km' : Math.round(v) + UNITS[k]);
+      }
+    }
+    var dietVal = $('vDiet').value.trim();
+    var intake = inputValue('vIntake');
+    var burn = inputValue('vBurn');
+    if(dietVal){ has = true; parts.push('식단'); }
+    if(intake > 0){ has = true; parts.push('섭취 ' + Math.round(intake) + 'kcal'); }
+    if(burn > 0){ has = true; parts.push('소모 ' + Math.round(burn) + 'kcal'); }
+
+    var st = $('saveState');
+    st.textContent = has ? prettyDate(date) + ' 저장됨' : prettyDate(date) + ' 기록 없음';
+    st.className = 'p-meta' + (has ? ' ok' : '');
+
+    var sum = $('logSum');
+    sum.innerHTML = '';
+    if(has){
+      sum.appendChild(document.createTextNode('저장된 기록 · ' + prettyDate(date) + '  '));
+      sum.appendChild(el('b', null, parts.join(' · ')));
+      sum.appendChild(document.createTextNode('  (바로 저장됨)'));
+    } else {
+      sum.appendChild(document.createTextNode('저장된 기록이 없습니다. − / ＋ 또는 값을 입력하면 바로 저장됩니다.'));
+    }
+    var w = weekSummary();
+    sum.appendChild(el('span', 'sum-since', '이번 주 러닝 ' + w.cnt + '회 · ' + fmtNum(w.km) + 'km'));
+
+    renderCalBalance(intake, burn);
+
+    for(var j = 0; j < KINDS.length; j++){
+      var kk = KINDS[j], val = inputValue(INPUTS[kk]), chip = $(DELTAS[kk]);
+      if(!chip){ continue; }
+      if(val > 0){
+        chip.textContent = '＋ ' + prettyDate(date) + ' ' + (kk === 'run' ? fmtNum(val) + 'km' : Math.round(val) + UNITS[kk]);
+        chip.hidden = false;
+      } else {
+        chip.hidden = true;
+      }
+    }
+    markQuick();
+
+    var delBtn = $('btnDeleteDay');
+    if(delBtn){
+      if(has){ delBtn.removeAttribute('disabled'); }
+      else { delBtn.setAttribute('disabled', 'disabled'); }
+    }
+  }
+
+  function estWorkoutBurn(){
+    var r = inputValue('vRun');
+    var w = inputValue('vWt');
+    var c = inputValue('vCross');
+    var wKcal = w <= 0 ? 0 : (w <= 3 ? w * 200 : w * 12);
+    return Math.round(r * 68 + c * 7 + wKcal);
+  }
+
+  function renderCalBalance(intake, burn){
+    var box = $('calBal');
+    if(!box){ return; }
+    if(!intake && !burn){
+      var est = estWorkoutBurn();
+      box.innerHTML = est > 0
+        ? '오늘 운동량 기준 예상 소모는 약 <b>' + est + ' kcal</b>입니다. (자동추정 버튼으로 채우기)'
+        : '섭취·운동 소모 칼로리를 입력하면 일일 수지가 계산됩니다.';
+      return;
+    }
+    var bmr = store.settings.bmr;
+    var totalBurn = Math.round(burn + bmr);
+    var netExercise = Math.round(intake - burn);
+    var netTotal = Math.round(intake - totalBurn);
+    box.innerHTML =
+      '섭취 <b>' + Math.round(intake) + '</b> kcal · 운동 소모 <b>' + Math.round(burn) + '</b> kcal' +
+      ' (순수 운동차 ' + (netExercise > 0 ? '+' : '') + netExercise + ' kcal)' +
+      '<br>기초대사(' + bmr.toLocaleString('ko-KR') + ') 포함 총 소비 ≈ <b>' + totalBurn.toLocaleString('ko-KR') +
+      ' kcal</b> → 일일 수지 <b>' + (netTotal > 0 ? '+' : '') + netTotal + ' kcal</b>';
+  }
+
+  function markQuick(){
+    var groups = document.querySelectorAll('.quick');
+    for(var g = 0; g < groups.length; g++){
+      var btns = groups[g].querySelectorAll('button');
+      if(!btns.length){ continue; }
+      var kind = btns[0].getAttribute('data-kind');
+      if(!kind){ continue; }
+      var cur = inputValue(INPUTS[kind]);
+      for(var b = 0; b < btns.length; b++){
+        var sv = parseFloat(btns[b].getAttribute('data-set'));
+        btns[b].className = (cur > 0 && Math.abs(cur - sv) < 0.001) ? 'on' : '';
+      }
+    }
+  }
+
+  function setField(date, key, value){
+    var e = store.entries[date] || {};
+    if(key === 'diet' && value !== null && value !== undefined){
+      value = String(value).trim();
+    }
+    if(value === null || value === undefined || value === '' || (typeof value === 'number' && !(value > 0))){
+      delete e[key];
+    } else {
+      e[key] = value;
+    }
+    var empty = true;
+    for(var p in e){
+      if(Object.prototype.hasOwnProperty.call(e, p)){ empty = false; break; }
+    }
+    if(empty){ delete store.entries[date]; }
+    else { store.entries[date] = e; }
+    persist();
+  }
+
+  function refreshAll(){
+    renderHero();
+    renderBand();
+    renderWeekSummary();
+    renderCum();
+    renderHR();
+    renderDiary();
+    renderSummary();
+  }
+
+  function saveKind(kind){
+    var date = selectedDate();
+    var raw = $(INPUTS[kind]).value;
+    var v = parseFloat(raw);
+    if(!isFinite(v) || v <= 0){
+      $(INPUTS[kind]).value = '';
+      setField(date, kind, null);
+    } else {
+      setField(date, kind, kind === 'run' ? Math.round(v * 100) / 100 : Math.round(v));
+    }
+    refreshAll();
+  }
+  function saveDiet(){
+    var date = selectedDate();
+    var v = $('vDiet').value.trim();
+    setField(date, 'diet', v);
+    refreshAll();
+  }
+  function saveCal(id, kind){
+    var date = selectedDate();
+    var raw = $(id).value;
+    var v = parseFloat(raw);
+    if(!isFinite(v) || v <= 0){
+      $(id).value = '';
+      setField(date, kind, null);
+    } else {
+      setField(date, kind, Math.round(v));
+    }
+    refreshAll();
+  }
+
+  function debounced(fn){
+    var timer = null;
+    return function(){
+      if(timer){ clearTimeout(timer); }
+      timer = setTimeout(fn, 420);
+    };
+  }
+
+  /* =========================================================
+     settings form
+     ========================================================= */
+  function fillSettingsForm(){
+    var s = store.settings;
+    $('setRaceName').value = s.raceName;
+    $('setRaceDate').value = s.raceDate;
+    $('setGoalTime').value = s.goalTime;
+    $('setNickname').value = s.nickname === DEFAULTS.nickname ? '' : s.nickname;
+    $('setMaxHR').value = String(s.maxHR);
+    $('setRestHR').value = String(s.restHR);
+    $('setBMR').value = String(s.bmr);
+    $('setMonthly').value = String(s.monthlyGoal);
+  }
+  function setMsg(id, text, kind){
+    var m = $(id);
+    if(!m){ return; }
+    m.textContent = text || '';
+    m.className = 'form-msg' + (kind ? ' ' + kind : '');
+  }
+  function saveSettingsForm(){
+    var name = $('setRaceName').value.trim();
+    if(!name){ name = DEFAULTS.raceName; }
+    var date = $('setRaceDate').value;
+    if(!parseISO(date)){
+      setMsg('setMsg', '대회 날짜를 선택해 주세요.', 'err');
+      return false;
+    }
+    var timeStr = $('setGoalTime').value.trim();
+    var goalSec = parseTime(timeStr);
+    if(goalSec === null){
+      setMsg('setMsg', '목표 기록은 3:48:00 형식(시:분:초)으로 입력해 주세요.', 'err');
+      return false;
+    }
+    if(goalSec < 5400 || goalSec > 43200){
+      setMsg('setMsg', '목표 기록은 1:30:00 ~ 12:00:00 사이로 입력해 주세요.', 'err');
+      return false;
+    }
+    var maxHR = parseInt($('setMaxHR').value, 10);
+    var restHR = parseInt($('setRestHR').value, 10);
+    var bmr = parseInt($('setBMR').value, 10);
+    var monthly = parseInt($('setMonthly').value, 10);
+    if(!isFinite(maxHR) || maxHR < 120 || maxHR > 230){
+      setMsg('setMsg', '최대심박수는 120~230 사이로 입력해 주세요.', 'err');
+      return false;
+    }
+    if(!isFinite(restHR) || restHR < 30 || restHR > 110 || restHR >= maxHR){
+      setMsg('setMsg', '안정 시 심박수는 30~110 사이이고 최대심박수보다 낮아야 합니다.', 'err');
+      return false;
+    }
+    if(!isFinite(bmr) || bmr < 800 || bmr > 3500){
+      setMsg('setMsg', '기초대사량은 800~3500 kcal 사이로 입력해 주세요.', 'err');
+      return false;
+    }
+    if(!isFinite(monthly) || monthly < 0 || monthly > 1000){
+      setMsg('setMsg', '월 목표 주행거리는 0~1000km 사이로 입력해 주세요.', 'err');
+      return false;
+    }
+
+    store.settings = normalizeSettings({
+      raceName: name,
+      raceDate: date,
+      goalTime: fmtClock(goalSec),
+      nickname: $('setNickname').value.trim() || DEFAULTS.nickname,
+      maxHR: maxHR,
+      restHR: restHR,
+      bmr: bmr,
+      monthlyGoal: monthly
+    });
+    persist();
+    refreshAll();
+    fillSettingsForm();
+    setMsg('setMsg', '저장했습니다 · D-day와 페이스가 새 목표로 다시 계산되었습니다.', 'ok');
+    toast('설정을 저장했습니다');
+    return true;
+  }
+
+  /* =========================================================
+     backup / restore
+     ========================================================= */
+  function backupObject(){
+    return {
+      app: 'pacenote',
+      appVersion: APP_VERSION,
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      settings: store.settings,
+      entries: store.entries
+    };
+  }
+  function backupText(){
+    return JSON.stringify(backupObject(), null, 2);
+  }
+
+  function exportJSON(){
+    var text = backupText();
+    var name = 'pacenote-backup-' + todayISO + '.json';
+    var area = $('exportArea');
+    var box = $('exportText');
+    if(box){ box.value = text; }
+    if(area){ area.open = true; }
+    try{
+      var blob = new Blob([text], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function(){
+        URL.revokeObjectURL(url);
+        if(a.parentNode){ a.parentNode.removeChild(a); }
+      }, 2000);
+      setMsg('dataMsg', '백업 파일(' + name + ')을 내려받았습니다. 저장되지 않았다면 아래 “백업 데이터를 텍스트로 보기”에서 복사할 수 있습니다.', 'ok');
+      toast('백업 파일을 준비했습니다');
+    }catch(err){
+      setMsg('dataMsg', '이 환경에서는 파일 내려받기가 막혀 있습니다. 아래 “백업 데이터를 텍스트로 보기”에서 전체를 복사해 보관하세요.', 'err');
+    }
+  }
+
+  function importFromText(text){
+    var o;
+    try{
+      o = JSON.parse(text);
+    }catch(err){
+      setMsg('dataMsg', 'JSON 형식이 아닙니다. 백업 파일 내용을 그대로 붙여넣어 주세요.', 'err');
+      return false;
+    }
+    if(!o || typeof o !== 'object' || !o.entries || typeof o.entries !== 'object'){
+      setMsg('dataMsg', '페이스노트 백업 데이터가 아닙니다.', 'err');
+      return false;
+    }
+    var entries = sanitizeEntries(o.entries);
+    var count = 0;
+    for(var k in entries){
+      if(Object.prototype.hasOwnProperty.call(entries, k)){ count++; }
+    }
+    var ok = true;
+    try{
+      ok = window.confirm('현재 기록 ' + Object.keys(store.entries).length + '일을 백업 파일의 ' + count + '일 기록으로 바꿉니다. 계속할까요?');
+    }catch(err){ ok = true; }
+    if(!ok){ return false; }
+
+    store.entries = entries;
+    store.settings = normalizeSettings(o.settings || {});
+    persist();
+    fillSettingsForm();
+    refreshAll();
+    loadDate();
+    renderHR();
+    setMsg('dataMsg', '백업을 불러왔습니다 · ' + count + '일 기록 · 설정도 함께 복원되었습니다.', 'ok');
+    toast('백업을 불러왔습니다');
+    return true;
+  }
+
+  /* =========================================================
+     toast
+     ========================================================= */
+  var toastTimer = null;
+  function toast(msg){
+    var t = $('toast');
+    if(!t){ return; }
+    t.textContent = msg;
+    t.className = 'toast show';
+    if(toastTimer){ clearTimeout(toastTimer); }
+    toastTimer = setTimeout(function(){ t.className = 'toast'; }, 2600);
+  }
+
+  /* =========================================================
+     tabs
+     ========================================================= */
+  var tabIds = ['tab-diary', 'tab-week', 'tab-set'];
+  var panelIds = ['p-diary', 'p-week', 'p-set'];
+  function showTab(i){
+    for(var k = 0; k < tabIds.length; k++){
+      var on = (k === i);
+      $(tabIds[k]).setAttribute('aria-selected', on ? 'true' : 'false');
+      $(panelIds[k]).hidden = !on;
+    }
+    try{ localStorage.setItem(TAB_KEY, String(i)); }catch(err){}
+  }
+  function savedTab(){
+    var v = 0;
+    try{
+      var st = localStorage.getItem(TAB_KEY);
+      if(st !== null && st !== '' && !isNaN(Number(st))){ v = Number(st); }
+    }catch(err){}
+    if(v < 0 || v > 2){ v = 0; }
+    return v;
+  }
+
+  /* =========================================================
+     clock
+     ========================================================= */
+  function drawClock(){
+    $('clock').textContent = todayISO.slice(0, 4) + '.' + todayISO.slice(5, 7) + '.' + todayISO.slice(8, 10) +
+      ' (' + WEEK[today.getDay()] + ')';
+  }
+
+  /* =========================================================
+     bind
+     ========================================================= */
+  function bind(){
+    for(var ti = 0; ti < tabIds.length; ti++){
+      (function(idx){
+        $(tabIds[idx]).addEventListener('click', function(){ showTab(idx); });
+      })(ti);
+    }
+
+    var gear = $('btnGear');
+    if(gear){
+      gear.addEventListener('click', function(){
+        showTab(2);
+        var p = $('tabsPanel');
+        if(p && p.scrollIntoView){ p.scrollIntoView({ behavior:'smooth', block:'start' }); }
+      });
+    }
+
+    var zsegs = document.querySelectorAll('.zseg');
+    for(var zi = 0; zi < zsegs.length; zi++){
+      (function(idx, btn){
+        btn.addEventListener('click', function(){ renderZoneDetail(idx); });
+      })(zi, zsegs[zi]);
+    }
+
+    for(var ki = 0; ki < KINDS.length; ki++){
+      (function(kind){
+        var input = $(INPUTS[kind]);
+        input.addEventListener('change', function(){ saveKind(kind); });
+        input.addEventListener('input', debounced(function(){ saveKind(kind); }));
+      })(KINDS[ki]);
+    }
+
+    $('vDiet').addEventListener('change', saveDiet);
+    $('vDiet').addEventListener('input', debounced(saveDiet));
+
+    $('vIntake').addEventListener('change', function(){ saveCal('vIntake', 'intake'); });
+    $('vIntake').addEventListener('input', debounced(function(){ saveCal('vIntake', 'intake'); }));
+    $('vBurn').addEventListener('change', function(){ saveCal('vBurn', 'burn'); });
+    $('vBurn').addEventListener('input', debounced(function(){ saveCal('vBurn', 'burn'); }));
+
+    var estBtn = $('btnEstBurn');
+    if(estBtn){
+      estBtn.addEventListener('click', function(){
+        var est = estWorkoutBurn();
+        $('vBurn').value = est > 0 ? String(est) : '';
+        setField(selectedDate(), 'burn', est > 0 ? est : null);
+        refreshAll();
+        toast(est > 0 ? '운동 소모를 ' + est + 'kcal로 채웠습니다' : '먼저 운동 기록을 입력해 주세요');
+      });
+    }
+
+    var steps = document.querySelectorAll('.step');
+    for(var si = 0; si < steps.length; si++){
+      (function(btn){
+        btn.addEventListener('click', function(){
+          var kind = btn.getAttribute('data-kind');
+          var step = parseFloat(btn.getAttribute('data-step'));
+          var input = $(INPUTS[kind]);
+          var cur = parseFloat(input.value);
+          if(!isFinite(cur)){ cur = 0; }
+          var next = cur + step;
+          if(next < 0){ next = 0; }
+          var max = parseFloat(input.getAttribute('max'));
+          if(max && next > max){ next = max; }
+          next = Math.round(next * 100) / 100;
+          input.value = next > 0 ? String(next) : '';
+          saveKind(kind);
+        });
+      })(steps[si]);
+    }
+
+    var quickBtns = document.querySelectorAll('.quick button');
+    for(var qi = 0; qi < quickBtns.length; qi++){
+      (function(btn){
+        btn.addEventListener('click', function(){
+          var kind = btn.getAttribute('data-kind');
+          var sv = btn.getAttribute('data-set');
+          var input = $(INPUTS[kind]);
+          input.value = (input.value === sv) ? '' : sv;
+          saveKind(kind);
+        });
+      })(quickBtns[qi]);
+    }
+
+    var dateEl = $('logDate');
+    dateEl.value = todayISO;
+    dateEl.addEventListener('change', loadDate);
+
+    $('btnToday').addEventListener('click', function(){
+      $('logDate').value = todayISO;
+      loadDate();
+    });
+
+    $('btnDeleteDay').addEventListener('click', function(){
+      var date = selectedDate();
+      if(!store.entries[date]){ return; }
+      var ok = true;
+      try{ ok = window.confirm(prettyDate(date) + ' 기록을 모두 지웁니다. 되돌릴 수 없습니다. 계속할까요?'); }catch(err){ ok = true; }
+      if(!ok){ return; }
+      delete store.entries[date];
+      persist();
+      loadDate();
+      refreshAll();
+      toast(prettyDate(date) + ' 기록을 삭제했습니다');
+    });
+
+    document.addEventListener('click', function(e){
+      var t = e.target;
+      while(t && t !== document){
+        if(t.getAttribute && t.getAttribute('data-edit')){
+          e.preventDefault();
+          $('logDate').value = t.getAttribute('data-edit');
+          loadDate();
+          var log = $('log');
+          if(log && log.scrollIntoView){ log.scrollIntoView({ behavior:'smooth', block:'start' }); }
+          return;
+        }
+        t = t.parentNode;
+      }
+    });
+
+    $('setForm').addEventListener('submit', function(e){
+      e.preventDefault();
+      saveSettingsForm();
+    });
+    $('btnResetSettings').addEventListener('click', function(){
+      store.settings = normalizeSettings(null);
+      persist();
+      fillSettingsForm();
+      refreshAll();
+      setMsg('setMsg', '기본 예시값으로 되돌렸습니다. 목표를 직접 수정해 저장하세요.', 'ok');
+      toast('기본값으로 되돌렸습니다');
+    });
+
+    $('btnExport').addEventListener('click', exportJSON);
+    $('btnImport').addEventListener('click', function(){ $('importFile').click(); });
+    $('importFile').addEventListener('change', function(){
+      var f = this.files && this.files[0];
+      if(!f){ return; }
+      var reader = new FileReader();
+      reader.onload = function(){
+        importFromText(String(reader.result || ''));
+        $('importFile').value = '';
+      };
+      reader.onerror = function(){
+        setMsg('dataMsg', '파일을 읽지 못했습니다. “붙여넣은 데이터 불러오기”를 사용해 주세요.', 'err');
+      };
+      reader.readAsText(f);
+    });
+    $('btnCopyExport').addEventListener('click', function(){
+      var box = $('exportText');
+      if(!box){ return; }
+      if(!box.value){ box.value = backupText(); }
+      box.focus();
+      box.select();
+      var done = false;
+      try{ done = document.execCommand('copy'); }catch(err){ done = false; }
+      if(!done){
+        try{
+          navigator.clipboard.writeText(box.value);
+          done = true;
+        }catch(err2){ done = false; }
+      }
+      setMsg('dataMsg', done ? '백업 내용을 복사했습니다. 메일·메모 앱에 붙여넣어 보관하세요.' : '텍스트가 선택되었습니다. 길게 눌러 복사해 주세요.',
+        done ? 'ok' : '');
+    });
+    $('btnImportText').addEventListener('click', function(){
+      var v = $('importText').value.trim();
+      if(!v){ setMsg('dataMsg', '붙여넣은 내용이 없습니다.', 'err'); return; }
+      if(importFromText(v)){ $('importText').value = ''; }
+    });
+  }
+
+  /* =========================================================
+     boot
+     ========================================================= */
+  loadStore();
+  drawClock();
+  setInterval(function(){
+    var n = new Date();
+    if(isoOf(n) !== todayISO){
+      today = n;
+      todayISO = isoOf(n);
+      drawClock();
+      refreshAll();
+    }
+  }, 60000);
+
+  fillSettingsForm();
+  renderHero();
+  renderBand();
+  renderWeekSummary();
+  renderCum();
+  renderHR();
+  renderWeek();
+  renderDiary();
+  bind();
+  loadDate();
+  showTab(savedTab());
+
+  if('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')){
+    window.addEventListener('load', function(){
+      try{
+        navigator.serviceWorker.register('sw.js').catch(function(){});
+      }catch(err){}
+    });
+  }
+})();
+</script>
+</body>
+</html>

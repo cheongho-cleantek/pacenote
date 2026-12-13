@@ -1,0 +1,20 @@
+{
+  "appId": "com.cheongho.pacenote",
+  "appName": "페이스노트",
+  "webDir": "www",
+  "loggingBehavior": "none",
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false,
+    "backgroundColor": "#07090b"
+  },
+  "ios": {
+    "contentInset": "always",
+    "backgroundColor": "#07090b"
+  },
+  "server": {
+    "androidScheme": "https",
+    "iosScheme": "https"
+  }
+}

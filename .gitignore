@@ -1,0 +1,19 @@
+# npm
+node_modules/
+package-lock.json
+npm-debug.log*
+
+# Capacitor / Android
+www/
+android/
+ios/
+.gradle/
+
+# 서명 키 — 절대 커밋하지 마세요
+*.keystore
+*.jks
+keystore.properties
+release.keystore
+
+# macOS
+.DS_Store

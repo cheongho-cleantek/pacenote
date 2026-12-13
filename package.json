@@ -1,0 +1,24 @@
+{
+  "name": "pacenote",
+  "version": "1.0.0",
+  "private": true,
+  "description": "페이스노트 — 마라톤 훈련 대시보드 (PWA + Capacitor Android)",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "copy:web": "node scripts/copy-web.mjs",
+    "add:android": "npm run copy:web && cap add android",
+    "sync": "npm run copy:web && cap sync android",
+    "open:android": "npm run sync && cap open android",
+    "build:aab": "npm run sync && cd android && ./gradlew bundleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0"
+  }
+}
