@@ -26,8 +26,29 @@ if ! command -v sdkmanager >/dev/null 2>&1; then
 fi
 echo "[ci-build] sdkmanager: $(command -v sdkmanager)"
 yes | sdkmanager --licenses >/dev/null 2>&1 || true
-# 'tools' 패키지는 최신 SDK 저장소에서 사라졌으므로 설치 목록에 넣지 않습니다.
-sdkmanager --install "platform-tools" "platforms;android-37" "build-tools;37.0.0" >/dev/null
+
+echo "[ci-build] 현재 설치된 platform:"
+ls "$ANDROID_HOME/platforms" 2>/dev/null || echo "  (없음)"
+
+install_pkg() { sdkmanager --install "$1" >/dev/null 2>&1; }
+
+# 'tools' 패키지는 최신 SDK 저장소에서 사라져 넣지 않습니다.
+install_pkg "platform-tools" || echo "[ci-build] platform-tools 설치 실패(계속)"
+install_pkg "build-tools;37.0.0" || echo "[ci-build] build-tools;37.0.0 설치 실패(계속)"
+
+# compileSdk 37 플랫폼. 최신 SDK 저장소는 android-37.0 / 37.1 / 37.2 처럼
+# 마이너 버전 이름으로 배포하므로, 이미 깔려 있으면 건너뛰고 없을 때만 시도합니다.
+if ! ls "$ANDROID_HOME/platforms" 2>/dev/null | grep -q '^android-37'; then
+  for p in "platforms;android-37" "platforms;android-37.0" "platforms;android-37.1" "platforms;android-37.2"; do
+    if install_pkg "$p"; then
+      echo "[ci-build] 설치됨: $p"
+      break
+    fi
+  done
+fi
+
+echo "[ci-build] 빌드에 쓸 platform 목록:"
+ls "$ANDROID_HOME/platforms" 2>/dev/null || true
 
 # ---------- 2. npm 의존성 ----------
 echo "[ci-build] 2/6 npm install"
