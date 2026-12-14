@@ -154,7 +154,23 @@ fi
 echo "[ci-build] ./gradlew bundleRelease"
 cd android
 chmod +x gradlew
-./gradlew bundleRelease --no-daemon --stacktrace
+# Maven Central 이 간헐적으로 429(Too Many Requests)를 돌려주는 경우가 있어
+# Gradle 내부 재시도 설정 + 바깥 재시도 3회를 둡니다.
+export GRADLE_OPTS="${GRADLE_OPTS:-} -Dorg.gradle.internal.repository.max.retries=5 -Dorg.gradle.internal.repository.initial.backoff=2000"
+attempt=1
+while :; do
+  if ./gradlew bundleRelease --no-daemon --stacktrace; then
+    break
+  fi
+  code=$?
+  if [ "$attempt" -ge 3 ]; then
+    echo "[ci-build] bundleRelease 가 3회 모두 실패했습니다 (마지막 종료 코드 $code)" >&2
+    exit "$code"
+  fi
+  attempt=$((attempt + 1))
+  echo "[ci-build] bundleRelease 실패 → 30초 뒤 재시도 ($attempt/3)"
+  sleep 30
+done
 
 echo "[ci-build] 생성된 .aab"
 cd "$ROOT"
