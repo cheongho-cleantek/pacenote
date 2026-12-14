@@ -7,6 +7,12 @@
 - 안드로이드: Capacitor 9 → GitHub Actions에서 `.aab` 자동 빌드 (Node 24 · JDK 21 · Android SDK 37)
 - 출시 절차: **[STORE_GUIDE.md](STORE_GUIDE.md)** 참고 (서명 키, Secrets, 스토어 문구, 심사 항목)
 
+## 배포 주소 (GitHub Pages)
+
+- 앱: https://cheongho-cleantek.github.io/pacenote/
+- 개인정보처리방침: https://cheongho-cleantek.github.io/pacenote/privacy.html (플레이 콘솔에 이 주소 사용)
+- 저장소: https://github.com/cheongho-cleantek/pacenote
+
 ## 빠르게 열어 보기
 
 ```bash
@@ -25,7 +31,7 @@ npm run add:android     # 최초 1회 (android/ 생성)
 npm run build:aab       # www 복사 → cap sync → ./gradlew bundleRelease
 ```
 
-JDK 21 + Android SDK(platform 37)가 필요합니다. CI에서는 `.github/workflows/build-aab.yml` 이 같은 일을 합니다.
+JDK 21 + Android SDK(platform 37)가 필요합니다. CI에서는 `.github/workflows/build-aab.yml` 이 `scripts/ci-build.sh` 를 호출해 같은 일을 합니다. 빌드 로직은 그 스크립트에 있으니, 빌드 설정을 고칠 때는 스크립트만 수정해 push 하면 자동으로 다시 빌드됩니다.
 
 ## 자체 점검
 

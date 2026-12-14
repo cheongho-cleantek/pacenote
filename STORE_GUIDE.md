@@ -44,10 +44,11 @@
 
 ---
 
-## 2. GitHub 저장소에 올리기
+## 2. GitHub 저장소 (배포 완료)
 
-1. GitHub에서 새 저장소를 만듭니다 (private도 무방하지만, 개인정보처리방침 URL을 GitHub Pages로 쓸 거라면 public이 간단합니다).
-2. **이 폴더의 내용을 저장소 최상위(root)에** 올립니다. 즉 저장소 루트에 `index.html`, `.github/`, `package.json` 이 바로 보이게 합니다.
+- 저장소: **https://github.com/cheongho-cleantek/pacenote** (public, 기본 브랜치 `main`)
+- 저장소 루트에 `index.html`, `.github/`, `package.json` 이 바로 보이도록 올렸습니다.
+- 저장소를 새로 만들거나 이 폴더를 다시 올릴 때:
 
 ```bash
 cd apps/marathon-dashboard
@@ -55,26 +56,27 @@ git init
 git add .
 git commit -m "feat: 페이스노트 1.0.0 — 마라톤 훈련 대시보드 PWA + Capacitor"
 git branch -M main
-git remote add origin https://github.com/<계정>/<저장소>.git
+git remote add origin https://github.com/cheongho-cleantek/pacenote.git
 git push -u origin main
 ```
 
 `.gitignore` 에 `android/`, `www/`, `*.keystore`, `keystore.properties` 가 들어 있어 서명 키가 저장소에 올라가지 않습니다.
 
+> 앱 소스(`index.html` 등)는 Pickle 이 git 으로 올릴 수 있지만, `.github/workflows/*` 파일은 GitHub 연결 권한상 git push 가 거부됩니다. 워크플로우를 고칠 때는 GitHub 웹 화면에서 편집하거나, 아래처럼 빌드 로직을 `scripts/ci-build.sh` 에 두고 그 파일만 push 하는 편이 빠릅니다.
+
 ---
 
-## 3. 개인정보처리방침 URL 만들기 (GitHub Pages)
+## 3. 개인정보처리방침 URL (배포 완료 — 플레이 콘솔에 이 주소를 넣으세요)
 
-1. 저장소 → **Settings → Pages**
-2. Source: `Deploy from a branch` / Branch: `main` / Folder: `/ (root)` → Save
-3. 1~2분 뒤 아래 주소가 열립니다.
+GitHub Pages 설정: **Settings → Pages → Deploy from a branch / `main` / `/ (root)`**
 
 ```
-https://<계정>.github.io/<저장소>/privacy.html
+https://cheongho-cleantek.github.io/pacenote/privacy.html     ← 플레이 콘솔 '개인정보처리방침'에 입력
+https://cheongho-cleantek.github.io/pacenote/                 ← 앱 웹 버전(PWA)
+https://cheongho-cleantek.github.io/pacenote/index.html
 ```
 
-이 URL을 플레이 콘솔의 **개인정보처리방침** 항목에 넣습니다.
-(페이지가 열리는지 브라우저에서 한 번 확인하세요. 앱 메인은 `.../index.html` 로도 열립니다.)
+세 주소 모두 HTTP 200 응답을 확인했습니다. 방침 본문의 문의 이메일은 `pharaoh1@hanmail.net` 입니다.
 
 ---
 
@@ -123,21 +125,27 @@ base64 -i release.keystore | tr -d '\n' > keystore.b64
 
 1. 저장소 → **Actions** 탭 → 왼쪽에서 **Build Android AAB** 선택
 2. **Run workflow** → Branch `main` → Run
-3. 8~15분 뒤 초록 체크가 뜨면, 실행 결과 페이지 맨 아래 **Artifacts** 의 `pacenote-aab` 를 클릭해 zip을 내려받습니다.
-4. 압축을 풀면 `app-release.aab`.
+3. **2~4분** 뒤 초록 체크가 뜨면(실측 1분 44초), 실행 결과 페이지 맨 아래 **Artifacts** 의 `pacenote-aab` 를 클릭해 zip을 내려받습니다.
+4. 압축을 풀면 `app-release.aab` (현재 약 1.6MB).
 
-빌드 흐름은 다음과 같습니다.
+> **현재 상태**: 서명 시크릿이 없어 **서명 없는 `.aab`** 가 만들어집니다. 플레이 콘솔 첫 업로드는 서명이 필요하므로 4~5번(키 생성 → Secrets 4개 등록)을 먼저 하세요. 시크릿 4개가 들어가면 같은 워크플로우가 자동으로 서명해 줍니다.
+
+빌드 흐름: `.github/workflows/build-aab.yml` → `scripts/ci-build.sh`
 
 ```
-npm install
-npm run copy:web            (index/privacy/manifest/sw/icons → www/)
-npx cap add android         (android/ 없을 때만 — CLI에 들어 있는 최신 템플릿 사용)
-npx cap sync android
-versionCode/versionName ← package.json version
-(시크릿 있으면) 서명 설정 주입
-./gradlew bundleRelease
-→ android/app/build/outputs/bundle/release/app-release.aab
+scripts/ci-build.sh
+├─ sdkmanager: platform-tools, build-tools;37.0.0, (없을 때만) platforms;android-37.x
+├─ npm install
+├─ npm run copy:web            (index/privacy/manifest/sw/icons → www/)
+├─ npx cap add android         (android/ 없을 때만 — CLI에 들어 있는 최신 템플릿 사용)
+├─ npx cap sync android
+├─ versionCode/versionName ← package.json version
+├─ (시크릿 있으면) 키스토어 복원 + build.gradle 서명 설정 주입
+└─ ./gradlew bundleRelease
+   → android/app/build/outputs/bundle/release/app-release.aab
 ```
+
+> 워크플로우는 `android-actions/setup-android` 액션을 쓰지 않습니다. 그 액션이 요청하는 `tools` 패키지가 최신 SDK 저장소에서 빠져 실패하기 때문입니다. 러너에 미리 깔린 Android SDK 를 그대로 쓰고 필요한 패키지만 `sdkmanager` 로 받습니다. 빌드 로직은 `scripts/ci-build.sh` 에 있어, 워크플로우 파일을 건드리지 않고 이 파일만 고쳐 푸시하면 됩니다(푸시하면 자동 재빌드).
 
 로컬에서 직접 빌드하려면 (Node 24 · JDK 21 · Android SDK Platform 37 필요):
 
@@ -245,10 +253,13 @@ npm run build:aab     # www 복사 → cap sync → bundleRelease
 
 | 증상 | 원인 / 해결 |
 |---|---|
-| `SDK location not found` | `android-actions/setup-android` 단계가 빠졌거나 `sdkmanager` 설치 실패. 워크플로우 그대로 다시 실행 |
+| `Failed to find package 'tools'` (Set up Android SDK 단계) | `android-actions/setup-android` 액션이 요청하는 `tools` 패키지가 최신 SDK 저장소에서 빠졌습니다. 이 저장소는 그 액션을 쓰지 않고 `scripts/ci-build.sh` 에서 필요한 패키지만 받습니다 |
+| `Failed to find package 'platforms;android-37'` | 최신 SDK 저장소는 플랫폼을 `android-37.0` / `37.1` / `37.2` 로 배포합니다. 스크립트가 이미 깔린 플랫폼을 먼저 보고 없을 때만 후보 이름을 차례로 시도합니다 |
+| `refusing to allow a GitHub App to create or update workflow ... without workflows permission` | 저장소에 연결된 GitHub 앱에 workflow 쓰기 권한이 없을 때 나는 오류입니다. `.github/workflows/*` 는 GitHub 웹 화면에서 편집하거나, 빌드 로직을 `scripts/ci-build.sh` 로 옮겨 그 파일만 push 하세요 |
+| `SDK location not found` | 러너의 `ANDROID_HOME` 이 비어 있거나 `sdkmanager` 설치 실패. `scripts/ci-build.sh` 1단계 로그에서 sdkmanager 경로와 설치된 platform 목록을 확인 |
 | `Unsupported class file major version` | JDK 버전 불일치. Capacitor 9 / AGP 9은 **JDK 21** 로 빌드하세요 |
-| `targetSdkVersion` 심사 거부 | 플레이는 새 앱·업데이트에 API 36 이상 타깃을 요구합니다. 이 템플릿은 API 37이라 해당 없음. 직접 낮췄다면 `android/variables.gradle` 의 `targetSdkVersion` 을 37로 되돌리세요 |
-| `versionCode already used` | `package.json` version을 올리지 않음 |
+| `targetSdkVersion` 심사 거부 | 플레이는 새 앱·업데이트에 API 36 이상 타깃을 요구합니다. 이 템플릿은 API 37(compileSdk/targetSdk 37, minSdk 26)이라 해당 없음. 직접 낮췄다면 `android/variables.gradle` 의 `targetSdkVersion` 을 37로 되돌리세요 |
+| `versionCode already used` | `package.json` version을 올리지 않음 (1.0.0 → 10000) |
 | 서명 오류로 업로드 거부 | Secrets 4개 확인. 키스토어 비밀번호/alias 오타가 흔함 |
 | `npm ci` 실패 | 이 저장소에는 lock 파일이 없어 워크플로우는 `npm install` 을 씁니다. 로컬에서 `npm install` 후 lock 파일을 커밋하면 `npm ci` 로 바꿔도 됩니다 |
 | 앱에서 아이콘이 기본 안드로이드 아이콘 | `cap sync` 전에 `www/icons/` 가 비어 있음 → `npm run copy:web` 먼저 실행 |
