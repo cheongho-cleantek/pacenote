@@ -1,0 +1,169 @@
+name: Build Android AAB
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'manifest.json'
+      - 'sw.js'
+      - 'privacy.html'
+      - 'icons/**'
+      - 'scripts/**'
+      - 'package.json'
+      - 'capacitor.config.json'
+      - '.github/workflows/build-aab.yml'
+
+permissions:
+  contents: read
+
+env:
+  KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+
+jobs:
+  build:
+    name: bundleRelease
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager --install "platform-tools" "platforms;android-37" > /dev/null
+          sdkmanager --install "build-tools;37.0.0" > /dev/null || true
+
+      - name: Install npm dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Copy web assets to www/
+        run: npm run copy:web
+
+      - name: Add Android platform if missing
+        run: |
+          if [ ! -d android ]; then
+            npx cap add android
+          fi
+
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      - name: Set versionCode / versionName from package.json
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, re
+
+          version = json.loads(pathlib.Path('package.json').read_text(encoding='utf-8'))['version']
+          parts = [int(p) for p in re.findall(r'\d+', version)[:3]] + [0, 0, 0]
+          major, minor, patch = parts[0], parts[1], parts[2]
+          version_code = major * 10000 + minor * 100 + patch
+
+          path = pathlib.Path('android/app/build.gradle')
+          src = path.read_text(encoding='utf-8')
+          src = re.sub(r'versionCode\s+\d+', f'versionCode {version_code}', src, count=1)
+          src = re.sub(r'versionName\s+"[^"]*"', f'versionName "{version}"', src, count=1)
+          path.write_text(src, encoding='utf-8')
+          print(f'versionName {version} / versionCode {version_code}')
+          PY
+
+      - name: Configure release signing (keystore secrets present)
+        if: ${{ env.KEYSTORE_BASE64 != '' }}
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          echo "$KEYSTORE_BASE64" | base64 -d > android/release.keystore
+          printf 'storeFile=../release.keystore\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+            "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > android/keystore.properties
+
+          python3 - <<'PY'
+          import pathlib, re, sys
+
+          path = pathlib.Path('android/app/build.gradle')
+          src = path.read_text(encoding='utf-8')
+          if 'PACENOTE_SIGNING' in src:
+              print('build.gradle already patched')
+              sys.exit(0)
+
+          header = '\n'.join([
+              '// PACENOTE_SIGNING: keystore.properties 가 있을 때만 릴리스 서명을 사용한다',
+              'def keystoreProperties = new Properties()',
+              'def keystorePropertiesFile = rootProject.file("keystore.properties")',
+              'if (keystorePropertiesFile.exists()) {',
+              '    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))',
+              '}',
+              '',
+              '',
+          ])
+
+          signing = '\n'.join([
+              '    signingConfigs {',
+              '        release {',
+              '            if (keystorePropertiesFile.exists()) {',
+              '                storeFile file(keystoreProperties[\'storeFile\'])',
+              '                storePassword keystoreProperties[\'storePassword\']',
+              '                keyAlias keystoreProperties[\'keyAlias\']',
+              '                keyPassword keystoreProperties[\'keyPassword\']',
+              '            }',
+              '        }',
+              '    }',
+              '',
+              '',
+          ])
+
+          src, n = re.subn(r"(buildTypes\s*\{[\s\S]*?release\s*\{)",
+                           r"\1\n            signingConfig signingConfigs.release // PACENOTE_SIGNING",
+                           src, count=1)
+          if n != 1:
+              raise SystemExit('release buildType not found in android/app/build.gradle')
+
+          marker = 'android {'
+          i = src.find(marker)
+          if i < 0:
+              raise SystemExit('android block not found')
+          src = src[:i] + header + src[i:]
+          j = src.find(marker) + len(marker)
+          src = src[:j] + '\n' + signing + src[j:]
+
+          path.write_text(src, encoding='utf-8')
+          print('patched android/app/build.gradle for release signing')
+          PY
+
+      - name: Build release AAB
+        run: |
+          set -euo pipefail
+          cd android
+          chmod +x gradlew
+          ./gradlew bundleRelease --no-daemon --stacktrace
+
+      - name: List bundle output
+        run: |
+          find android/app/build/outputs/bundle -name '*.aab' -exec ls -lh {} \;
+
+      - name: Upload AAB artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pacenote-aab
+          path: android/app/build/outputs/bundle/**/*.aab
+          if-no-files-found: error
+          retention-days: 30
